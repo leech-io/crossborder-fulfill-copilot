@@ -1,0 +1,37 @@
+# OS & IDE
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.iml
+
+# Secrets & local env
+.env
+.env.local
+.env.*.local
+deploy/.env
+*.pem
+*.key
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+services/ai-engine/.rag_cache/
+
+# Java / Maven
+services/java-core/target/
+*.jar
+*.war
+*.log
+
+# Node / Frontend
+web/node_modules/
+web/dist/
+web/.vite/
+
+# Eval / temporary runtime artifacts
+eval/tmp/
