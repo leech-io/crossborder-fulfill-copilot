@@ -4,6 +4,8 @@
 -- Mathematically consistent across OMS, WMS, TMS, FIN, and Figma Prototypes
 -- =============================================================================
 
+SET NAMES utf8mb4;
+
 USE crossborder_copilot;
 
 SET FOREIGN_KEY_CHECKS = 0;

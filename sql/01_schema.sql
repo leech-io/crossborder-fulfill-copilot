@@ -4,6 +4,8 @@
 -- Every table and every column includes Chinese COMMENT metadata for DBA & Text-to-SQL
 -- =============================================================================
 
+SET NAMES utf8mb4;
+
 CREATE DATABASE IF NOT EXISTS crossborder_copilot
   DEFAULT CHARACTER SET utf8mb4
   COLLATE utf8mb4_0900_ai_ci;
