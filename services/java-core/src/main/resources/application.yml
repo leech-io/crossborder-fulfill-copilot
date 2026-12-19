@@ -5,6 +5,9 @@ server:
 spring:
   application:
     name: copilot-java-core
+  output:
+    ansi:
+      enabled: ALWAYS
   mvc:
     problemdetails:
       enabled: true
