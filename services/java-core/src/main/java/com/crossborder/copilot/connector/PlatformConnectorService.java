@@ -1,0 +1,88 @@
+package com.crossborder.copilot.connector;
+
+import com.crossborder.copilot.connector.ConnectorDtos.MultiPlatformSyncResponse;
+import com.crossborder.copilot.connector.ConnectorDtos.PlatformSyncResult;
+import com.crossborder.copilot.connector.ConnectorDtos.UpstreamOrderPayload;
+import com.crossborder.copilot.oms.OmsRepository;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+@Service
+public class PlatformConnectorService {
+
+    private static final Logger log = LoggerFactory.getLogger(PlatformConnectorService.class);
+
+    private final List<PlatformSyncAdapter> adapters;
+    private final OmsRepository omsRepository;
+    private final AtomicReference<MultiPlatformSyncResponse> lastSyncSnapshot = new AtomicReference<>();
+
+    public PlatformConnectorService(List<PlatformSyncAdapter> adapters, OmsRepository omsRepository) {
+        this.adapters = adapters;
+        this.omsRepository = omsRepository;
+    }
+
+    public MultiPlatformSyncResponse triggerSync(boolean simulateRateLimit) {
+        List<PlatformSyncResult> results = new ArrayList<>();
+        List<String> allLogs = new ArrayList<>();
+
+        for (PlatformSyncAdapter adapter : adapters) {
+            PlatformSyncResult res = adapter.syncOrdersAndSettlements(simulateRateLimit);
+            results.add(res);
+            allLogs.addAll(res.eventLogs());
+        }
+
+        int total429 = results.stream().mapToInt(PlatformSyncResult::rateLimit429Count).sum();
+        int totalOrders = results.stream().mapToInt(PlatformSyncResult::ordersSynced).sum();
+        int totalUnmapped = results.stream().mapToInt(PlatformSyncResult::unmappedSkuIntercepted).sum();
+        BigDecimal coveragePct = BigDecimal.valueOf(omsRepository.calculateMappingCoveragePct())
+                .setScale(1, RoundingMode.HALF_UP);
+
+        MultiPlatformSyncResponse response = new MultiPlatformSyncResponse(
+                Instant.now(),
+                total429,
+                totalOrders,
+                totalUnmapped,
+                coveragePct,
+                List.copyOf(results),
+                List.copyOf(allLogs));
+
+        lastSyncSnapshot.set(response);
+        log.info("multi_platform_sync_done platforms={} rate429={} orders={} unmapped={}",
+                results.size(), total429, totalOrders, totalUnmapped);
+        return response;
+    }
+
+    /**
+     * Guards OMS against two real-world upstream sync traps:
+     * 1. Amazon Pending orders that do not yet expose shipping ZIP/address cannot enter allocation.
+     * 2. Out-of-order callbacks carrying an older platform_updated_at must never overwrite newer state.
+     */
+    public boolean shouldApplyUpstreamUpdate(Instant existingUpdatedAt, UpstreamOrderPayload incoming) {
+        if (incoming == null || incoming.platformUpdatedAt() == null) {
+            return false;
+        }
+        if ("Pending".equalsIgnoreCase(incoming.orderStatus())
+                && (incoming.destZip() == null || incoming.destZip().isBlank())) {
+            return false;
+        }
+        if (existingUpdatedAt != null && !incoming.platformUpdatedAt().isAfter(existingUpdatedAt)) {
+            return false;
+        }
+        return true;
+    }
+
+    public MultiPlatformSyncResponse getLatestStatus() {
+        MultiPlatformSyncResponse cached = lastSyncSnapshot.get();
+        if (cached != null) {
+            return cached;
+        }
+        return triggerSync(true);
+    }
+}

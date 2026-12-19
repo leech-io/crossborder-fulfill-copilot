@@ -1,7 +1,7 @@
 SHELL := /bin/zsh
 COMPOSE_LOCAL := docker compose -f deploy/compose.local.yaml
 
-.PHONY: up-infra down-infra init-db reset-db verify-readonly logs-infra
+.PHONY: up-infra down-infra init-db reset-db verify-readonly logs-infra test-java run-java
 
 up-infra:
 	$(COMPOSE_LOCAL) up -d
@@ -29,3 +29,9 @@ verify-readonly:
 
 logs-infra:
 	$(COMPOSE_LOCAL) logs -f
+
+test-java:
+	cd services/java-core && JAVA_HOME=/Users/silent/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home /Users/silent/tools/maven/bin/mvn test
+
+run-java:
+	cd services/java-core && JAVA_HOME=/Users/silent/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home /Users/silent/tools/maven/bin/mvn spring-boot:run

@@ -1,0 +1,134 @@
+package com.crossborder.copilot.oms;
+
+import com.crossborder.copilot.common.DistributedLockManager;
+import com.crossborder.copilot.common.DomainException;
+import com.crossborder.copilot.oms.OmsDtos.ExceptionTicketDto;
+import com.crossborder.copilot.oms.OmsDtos.OrderItemDto;
+import com.crossborder.copilot.oms.OmsDtos.OrderRecord;
+import com.crossborder.copilot.oms.OmsDtos.RerouteOrderRequest;
+import com.crossborder.copilot.oms.OmsDtos.RerouteOrderResponse;
+import com.crossborder.copilot.oms.OmsDtos.WarehouseStockView;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class OmsRerouteService {
+
+    private static final Logger log = LoggerFactory.getLogger(OmsRerouteService.class);
+
+    private final OmsRepository omsRepository;
+    private final DistributedLockManager lockManager;
+
+    public OmsRerouteService(OmsRepository omsRepository, DistributedLockManager lockManager) {
+        this.omsRepository = omsRepository;
+        this.lockManager = lockManager;
+    }
+
+    @Transactional
+    public RerouteOrderResponse rerouteOrder(String orderNo, RerouteOrderRequest request) {
+        // 1. Idempotency check BEFORE acquiring distributed locks or mutating inventory
+        Optional<ExceptionTicketDto> existing = omsRepository.findTicketByIdempotencyKey(request.idempotencyKey());
+        if (existing.isPresent() && "EXECUTED".equalsIgnoreCase(existing.get().approvalStatus())) {
+            OrderRecord current = omsRepository.findOrderByNo(orderNo)
+                    .orElseThrow(() -> DomainException.notFound("Order not found: " + orderNo));
+            List<String> skus = omsRepository.findItemsByOrderId(current.id()).stream()
+                    .map(OrderItemDto::localSku)
+                    .filter(Objects::nonNull)
+                    .toList();
+            log.info("reroute_idempotent_replay orderNo={} idemKey={}", orderNo, request.idempotencyKey());
+            return new RerouteOrderResponse(
+                    orderNo,
+                    "AUD-REPLAY-" + request.idempotencyKey(),
+                    true,
+                    current.status(),
+                    current.status(),
+                    current.assignedWarehouseCode(),
+                    current.assignedWarehouseCode(),
+                    current.carrierCode(),
+                    current.carrierCode(),
+                    current.shippingFeeUsd(),
+                    current.shippingFeeUsd(),
+                    existing.get().estimatedSavingUsd(),
+                    omsRepository.findWarehouseStocksBySkus(skus));
+        }
+
+        OrderRecord order = omsRepository.findOrderByNo(orderNo)
+                .orElseThrow(() -> DomainException.notFound("Order not found: " + orderNo));
+        Long targetWhId = omsRepository.findWarehouseIdByCode(request.targetWarehouseCode())
+                .orElseThrow(() -> DomainException.badRequest("Unknown target warehouse: " + request.targetWarehouseCode()));
+        List<OrderItemDto> items = omsRepository.findItemsByOrderId(order.id());
+        if (items.isEmpty()) {
+            throw DomainException.badRequest("Order has no line items: " + orderNo);
+        }
+
+        // 2. Build lexicographically sorted lock keys (warehouseId:localSku) to prevent deadlocks
+        List<String> sortedLockKeys = items.stream()
+                .map(OrderItemDto::localSku)
+                .filter(Objects::nonNull)
+                .map(sku -> targetWhId + ":" + sku)
+                .distinct()
+                .sorted()
+                .toList();
+
+        return lockManager.executeWithOrderedLocks(sortedLockKeys, () -> {
+            for (OrderItemDto item : items) {
+                if (item.localSku() == null) {
+                    throw DomainException.badRequest("Cannot reroute order containing unmapped SKU: " + item.platformSku());
+                }
+                int reserved = omsRepository.reserveInventory(targetWhId, item.localSku(), item.qty());
+                if (reserved == 0) {
+                    throw DomainException.conflict(
+                            "Insufficient available stock at warehouse=" + request.targetWarehouseCode()
+                                    + " for sku=" + item.localSku());
+                }
+            }
+
+            int updated = omsRepository.updateOrderRerouteOptimistic(
+                    order.id(), order.version(), targetWhId, request.targetCarrierCode(), request.newShippingFeeUsd());
+            if (updated == 0) {
+                throw DomainException.conflict("Order was concurrently modified (optimistic lock mismatch): " + orderNo);
+            }
+
+            BigDecimal saved = order.shippingFeeUsd()
+                    .subtract(request.newShippingFeeUsd())
+                    .max(BigDecimal.ZERO)
+                    .setScale(2, RoundingMode.HALF_UP);
+
+            String ticketNo = (request.ticketNo() != null && !request.ticketNo().isBlank())
+                    ? request.ticketNo()
+                    : orderNo;
+            omsRepository.markTicketExecuted(ticketNo, request.idempotencyKey(), request.approvedBy(), saved);
+
+            List<String> skus = items.stream().map(OrderItemDto::localSku).filter(Objects::nonNull).toList();
+            List<WarehouseStockView> refreshedStocks = omsRepository.findWarehouseStocksBySkus(skus);
+            String auditId = "AUD-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+
+            log.info("order_rerouted auditId={} orderNo={} {}->{} {}->{} savedUsd={}",
+                    auditId, orderNo, order.assignedWarehouseCode(), request.targetWarehouseCode(),
+                    order.carrierCode(), request.targetCarrierCode(), saved);
+
+            return new RerouteOrderResponse(
+                    orderNo,
+                    auditId,
+                    false,
+                    order.status(),
+                    "ALLOCATED",
+                    order.assignedWarehouseCode(),
+                    request.targetWarehouseCode(),
+                    order.carrierCode(),
+                    request.targetCarrierCode(),
+                    order.shippingFeeUsd().setScale(2, RoundingMode.HALF_UP),
+                    request.newShippingFeeUsd().setScale(2, RoundingMode.HALF_UP),
+                    saved,
+                    List.copyOf(refreshedStocks));
+        });
+    }
+}
