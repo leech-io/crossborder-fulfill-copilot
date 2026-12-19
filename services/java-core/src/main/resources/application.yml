@@ -1,0 +1,44 @@
+server:
+  port: ${JAVA_CORE_PORT:18095}
+  address: 0.0.0.0
+
+spring:
+  application:
+    name: copilot-java-core
+  mvc:
+    problemdetails:
+      enabled: true
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:13306}/${MYSQL_DATABASE:crossborder_copilot}?useUnicode=true&characterEncoding=utf8&connectionCollation=utf8mb4_0900_ai_ci&serverTimezone=UTC&allowMultiQueries=true
+    username: ${MYSQL_APP_USER:cb_app}
+    password: ${MYSQL_APP_PASSWORD:cb_app_local_pass}
+    hikari:
+      maximum-pool-size: 8
+      minimum-idle: 2
+      connection-timeout: 5000
+      idle-timeout: 300000
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:16379}
+      password: ${REDIS_PASSWORD:}
+
+copilot:
+  redis:
+    key-prefix: ${REDIS_KEY_PREFIX:cb:}
+  sandbox:
+    seed-sql-path: ${SANDBOX_SEED_SQL_PATH:../../sql/03_seed_data.sql}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when_authorized
+
+logging:
+  level:
+    com.crossborder.copilot: INFO
+    org.redisson: WARN
