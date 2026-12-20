@@ -130,7 +130,8 @@ class HybridPolicyRetriever:
 
         citations: list[PolicyCitation] = []
         for chunk, score in candidates[:top_k]:
-            excerpt = chunk.content.replace("\n", " ")[:320].strip()
+            # 保留完整条款正文（上限 900 字符），避免把金额/阈值等关键数字在中间截断
+            excerpt = chunk.content.strip()[:900].strip()
             citations.append(
                 PolicyCitation(
                     source_file=chunk.source_file,

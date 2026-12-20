@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+
+body {
+  margin: 0;
+  background-color: #f4f6fa;
+  color: #0f172a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Subtle custom scrollbars for 3-column workbench */
+.copilot-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.copilot-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.copilot-scroll::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+
+.copilot-scroll::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
