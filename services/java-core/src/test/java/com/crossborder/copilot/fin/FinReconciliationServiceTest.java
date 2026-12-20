@@ -38,12 +38,12 @@ class FinReconciliationServiceTest {
 
         when(finRepository.findOpenVariances()).thenReturn(entries);
 
-        ReconciliationSummaryResponse resp = service.getReconciliationSummary();
+        ReconciliationSummaryResponse response = service.getReconciliationSummary();
 
-        assertThat(resp.openVarianceCount()).isEqualTo(3);
-        assertThat(resp.totalOpenVarianceUsd()).isEqualByComparingTo("-412.80");
-        assertThat(resp.totalClaimableUsd()).isEqualByComparingTo("384.60");
-        assertThat(resp.variances()).hasSize(3);
-        assertThat(resp.variances().get(0).recommendedAction()).contains("Cubiscan");
+        assertThat(response.openVarianceCount()).isEqualTo(3);
+        assertThat(response.totalOpenVarianceUsd()).isEqualByComparingTo("-412.80");
+        assertThat(response.totalClaimableUsd()).isEqualByComparingTo("384.60");
+        assertThat(response.variances()).hasSize(3);
+        assertThat(response.variances().getFirst().recommendedAction()).contains("Cubiscan");
     }
 }

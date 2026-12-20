@@ -87,18 +87,18 @@ INSERT INTO wms_inventory (warehouse_id, local_sku, sku_name, category, availabl
 -- 4. WMS Replenishment & Overaged Liquidation Plans (Matches Tab 2 Prototype)
 -- -----------------------------------------------------------------------------
 INSERT INTO wms_replenishment_plan (warehouse_id, local_sku, risk_level, days_of_supply, net_margin_pct, return_rate_pct, suggested_air_qty, suggested_sea_qty, est_cost_usd, est_saving_or_loss_usd, rationale, status) VALUES
-(1, 'CHAIR-ERG-09',  'STOCKOUT_HIGH',           4.86,  24.20,  4.10, 120, 600, 18400.00,  4200.00, '可售 4.8 天且净毛利率 +24.2%，空运应急 120 件保排名 + 海运常规 600 件补齐安全库存', 'PENDING'),
+(1, 'CHAIR-ERG-09',  'OUT_OF_STOCK_HIGH',       4.86,  24.20,  4.10, 120, 600, 18400.00,  4200.00, '可售 4.8 天且净毛利率 +24.2%，空运应急 120 件保排名 + 海运常规 600 件补齐安全库存', 'PENDING'),
 (1, 'SOFA-PAD-202',  'NEGATIVE_MARGIN_BLOCKED', 3.25,  -8.50, 28.00,   0,   0,     0.00, -1536.00, '退货率高达 28% 且 FBA 尺寸误测导致单件净亏 $3.20，系统自动阻断盲目补货并转财务索赔', 'BLOCKED'),
-(3, 'EARBUD-ANC-X1', 'STOCKOUT_HIGH',          17.27,  19.50,  5.30, 150, 400,  6450.00,  1890.00, '墨西哥城海运头程长达 42 天，当前可售 17.2 天不足覆盖周期，建议空运应急 150 件 + 海运 400 件', 'PENDING'),
-(2, 'LAMP-LED-PRO',  'OVERAGED',             1075.00,   6.40,  3.20,   0,   0,     0.00,  3870.00, '库龄 214 天，下月预计产生长期仓储费 $620；建议站内 6 折促销清仓预计净回款 $3,870', 'PENDING'),
-(4, 'TENT-CAMP-4P',  'OVERAGED',              925.00,  11.00,  2.50,   0,   0,     0.00,  1420.00, '库龄 196 天，下月长期仓储费 $410；建议跨仓调拨至美东仓季节错峰消化，净收益优于销毁 $1,420', 'PENDING'),
+(3, 'EARBUD-ANC-X1', 'OUT_OF_STOCK_HIGH',      17.27,  19.50,  5.30, 150, 400,  6450.00,  1890.00, '墨西哥城海运头程长达 42 天，当前可售 17.2 天不足覆盖周期，建议空运应急 150 件 + 海运 400 件', 'PENDING'),
+(2, 'LAMP-LED-PRO',  'AGED',                 1075.00,   6.40,  3.20,   0,   0,     0.00,  3870.00, '库龄 214 天，下月预计产生长期仓储费 $620；建议站内 6 折促销清仓预计净回款 $3,870', 'PENDING'),
+(4, 'TENT-CAMP-4P',  'AGED',                  925.00,  11.00,  2.50,   0,   0,     0.00,  1420.00, '库龄 196 天，下月长期仓储费 $410；建议跨仓调拨至美东仓季节错峰消化，净收益优于销毁 $1,420', 'PENDING'),
 (1, 'MAT-YOGA-XL',   'HEALTHY',                34.44,  28.60,  2.80,   0, 300,  2550.00,     0.00, '库存周转健康（可售 34.4 天），无需空运，按月度海运计划常规补货即可', 'APPROVED');
 
 -- -----------------------------------------------------------------------------
 -- 5. OMS Orders & Items (Active Exception Orders + Historical Reference Orders)
 -- -----------------------------------------------------------------------------
 INSERT INTO oms_order (id, order_no, platform, marketplace, platform_order_id, platform_updated_at, dest_country, dest_zip, dest_zone, assigned_warehouse_id, carrier_code, shipping_fee_usd, order_amount_usd, status, exception_type, version) VALUES
-(1, 'AMZ-90421', 'AMAZON',        'US', '114-9042188-3310201', '2026-12-19 02:10:00', 'US', '90015', 'US_WEST',      1, 'UPS_GROUND',  46.30, 389.00, 'EXCEPTION', 'STOCKOUT',     0),
+(1, 'AMZ-90421', 'AMAZON',        'US', '114-9042188-3310201', '2026-12-19 02:10:00', 'US', '90015', 'US_WEST',      1, 'UPS_GROUND',  46.30, 389.00, 'EXCEPTION', 'OUT_OF_STOCK', 0),
 (2, 'TTS-88312', 'TIKTOK',        'US', 'TT-20261219-88312',   '2026-12-19 02:35:00', 'US', '99701', 'US_REMOTE_AK', 1, 'UPS_GROUND',  68.50, 299.00, 'EXCEPTION', 'SURCHARGE',    0),
 (3, 'ML-88210',  'MERCADO_LIBRE', 'MX', 'MLM-20261219-88210',  '2026-12-19 03:00:00', 'MX', '06600', 'MX_METRO',     3, 'ML_FULL',     12.40,  58.00, 'EXCEPTION', 'UNMAPPED_SKU', 0),
 (4, 'AMZ-89104', 'AMAZON',        'US', '114-8910422-1198004', '2026-12-04 14:20:00', 'US', '10001', 'US_EAST',      2, 'FEDEX_HOME',  18.50, 574.60, 'SHIPPED',   NULL,           2),
@@ -124,7 +124,7 @@ INSERT INTO oms_order_item (order_id, local_sku, platform_sku, qty, weight_kg, l
 -- 6. OMS Exception & Ops Tickets (5 Real Production Queue Items matching Figma)
 -- -----------------------------------------------------------------------------
 INSERT INTO oms_exception_ticket (ticket_no, order_no, platform, ticket_type, title, summary, thread_id, diagnosis_summary, recommended_action_json, estimated_saving_usd, approval_status, idempotency_key) VALUES
-('AMZ-90421',   'AMZ-90421', 'AMAZON',        'STOCKOUT',       '美西 LA 仓缺货拦截（CHAIR-GAME-V2）',      '下单 2 件 · 美西可用 0 / 美东可用 35 · 待拆单或整单改仓', NULL, NULL, NULL, 14.80, 'OPEN',             NULL),
+('AMZ-90421',   'AMZ-90421', 'AMAZON',        'OUT_OF_STOCK',   '美西 LA 仓缺货拦截（CHAIR-GAME-V2）',      '下单 2 件 · 美西可用 0 / 美东可用 35 · 待拆单或整单改仓', NULL, NULL, NULL, 14.80, 'OPEN',             NULL),
 ('TTS-88312',   'TTS-88312', 'TIKTOK',        'SURCHARGE',      '大件发偏远邮编 99701 附加费超阈值',         'HOME-DESK-140 (18.5kg) · UPS 触发 $48.50 附加费，待批换渠', NULL, NULL, NULL, 26.30, 'OPEN',             NULL),
 ('ML-88210',    'ML-88210',  'MERCADO_LIBRE', 'UNMAPPED_SKU',   '墨西哥站新品编码 ML-MX-8821 未映射',       '上游拉单已自动拦截 · 缺失 Local SKU 映射关系待补录',      NULL, NULL, NULL,  0.00, 'OPEN',             NULL),
 ('FIN-2026W49', NULL,        'AMAZON',        'RECONCILIATION', 'T+14 财务结算账实差 -$412.80 待核查',      'FBA 尺寸误测多扣费 2 笔 + 退款未返佣 1 笔 · 待生成索赔单', NULL, NULL, NULL, 412.80, 'OPEN',            NULL),

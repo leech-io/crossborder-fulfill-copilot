@@ -5,6 +5,8 @@ import com.crossborder.copilot.oms.OmsDtos.OrderItemDto;
 import com.crossborder.copilot.oms.OmsDtos.OrderRecord;
 import com.crossborder.copilot.oms.OmsDtos.WarehouseStockView;
 import java.math.BigDecimal;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
@@ -22,7 +24,9 @@ public class OmsRepository {
     }
 
     public List<ExceptionTicketDto> findTickets(String platformFilter) {
-        boolean filterPlatform = platformFilter != null && !platformFilter.isBlank() && !"ALL".equalsIgnoreCase(platformFilter);
+        boolean filterPlatform = platformFilter != null
+                && !platformFilter.isBlank()
+                && !"ALL".equalsIgnoreCase(platformFilter);
         String sql = filterPlatform
                 ? """
                   SELECT id, ticket_no, order_no, platform, ticket_type, title, summary,
@@ -39,11 +43,11 @@ public class OmsRepository {
                   FROM oms_exception_ticket
                   ORDER BY id ASC
                   """;
-        var spec = jdbcClient.sql(sql);
+        var statementSpec = jdbcClient.sql(sql);
         if (filterPlatform) {
-            spec = spec.param("platform", platformFilter.toUpperCase());
+            statementSpec = statementSpec.param("platform", platformFilter.toUpperCase());
         }
-        return spec.query(this::mapTicket).list();
+        return statementSpec.query(this::mapTicket).list();
     }
 
     public Optional<ExceptionTicketDto> findTicketByIdempotencyKey(String idempotencyKey) {
@@ -52,9 +56,12 @@ public class OmsRepository {
                        thread_id, diagnosis_summary, recommended_action_json,
                        estimated_saving_usd, approval_status, idempotency_key, approved_by, resolved_ms
                 FROM oms_exception_ticket
-                WHERE idempotency_key = :idemKey
+                WHERE idempotency_key = :idempotencyKey
                 """;
-        return jdbcClient.sql(sql).param("idemKey", idempotencyKey).query(this::mapTicket).optional();
+        return jdbcClient.sql(sql)
+                .param("idempotencyKey", idempotencyKey)
+                .query(this::mapTicket)
+                .optional();
     }
 
     public Optional<OrderRecord> findOrderByNo(String orderNo) {
@@ -69,26 +76,26 @@ public class OmsRepository {
                 """;
         return jdbcClient.sql(sql)
                 .param("orderNo", orderNo)
-                .query((rs, rowNum) -> {
-                    Timestamp ts = rs.getTimestamp("platform_updated_at");
+                .query((resultSet, rowNum) -> {
+                    Timestamp updatedAt = resultSet.getTimestamp("platform_updated_at");
                     return new OrderRecord(
-                            rs.getLong("id"),
-                            rs.getString("order_no"),
-                            rs.getString("platform"),
-                            rs.getString("marketplace"),
-                            rs.getString("platform_order_id"),
-                            ts != null ? ts.toInstant() : Instant.now(),
-                            rs.getString("dest_country"),
-                            rs.getString("dest_zip"),
-                            rs.getString("dest_zone"),
-                            rs.getObject("assigned_warehouse_id", Long.class),
-                            rs.getString("warehouse_code"),
-                            rs.getString("carrier_code"),
-                            rs.getBigDecimal("shipping_fee_usd"),
-                            rs.getBigDecimal("order_amount_usd"),
-                            rs.getString("status"),
-                            rs.getString("exception_type"),
-                            rs.getInt("version"));
+                            resultSet.getLong("id"),
+                            resultSet.getString("order_no"),
+                            resultSet.getString("platform"),
+                            resultSet.getString("marketplace"),
+                            resultSet.getString("platform_order_id"),
+                            updatedAt != null ? updatedAt.toInstant() : Instant.now(),
+                            resultSet.getString("dest_country"),
+                            resultSet.getString("dest_zip"),
+                            resultSet.getString("dest_zone"),
+                            resultSet.getObject("assigned_warehouse_id", Long.class),
+                            resultSet.getString("warehouse_code"),
+                            resultSet.getString("carrier_code"),
+                            resultSet.getBigDecimal("shipping_fee_usd"),
+                            resultSet.getBigDecimal("order_amount_usd"),
+                            resultSet.getString("status"),
+                            resultSet.getString("exception_type"),
+                            resultSet.getInt("version"));
                 })
                 .optional();
     }
@@ -103,17 +110,17 @@ public class OmsRepository {
                 """;
         return jdbcClient.sql(sql)
                 .param("orderId", orderId)
-                .query((rs, rowNum) -> new OrderItemDto(
-                        rs.getLong("id"),
-                        rs.getString("local_sku"),
-                        rs.getString("platform_sku"),
-                        rs.getInt("qty"),
-                        rs.getBigDecimal("weight_kg"),
-                        rs.getBigDecimal("length_cm"),
-                        rs.getBigDecimal("width_cm"),
-                        rs.getBigDecimal("height_cm"),
-                        rs.getBigDecimal("unit_price_usd"),
-                        rs.getBigDecimal("unit_cost_usd")))
+                .query((resultSet, rowNum) -> new OrderItemDto(
+                        resultSet.getLong("id"),
+                        resultSet.getString("local_sku"),
+                        resultSet.getString("platform_sku"),
+                        resultSet.getInt("qty"),
+                        resultSet.getBigDecimal("weight_kg"),
+                        resultSet.getBigDecimal("length_cm"),
+                        resultSet.getBigDecimal("width_cm"),
+                        resultSet.getBigDecimal("height_cm"),
+                        resultSet.getBigDecimal("unit_price_usd"),
+                        resultSet.getBigDecimal("unit_cost_usd")))
                 .list();
     }
 
@@ -126,44 +133,44 @@ public class OmsRepository {
                        i.local_sku, i.available_qty, i.reserved_qty, i.in_transit_qty, i.age_days
                 FROM wms_inventory i
                 JOIN wms_warehouse w ON w.id = i.warehouse_id
-                WHERE i.local_sku IN (:skus)
+                WHERE i.local_sku IN (:localSkus)
                 ORDER BY i.local_sku, i.warehouse_id
                 """;
         return jdbcClient.sql(sql)
-                .param("skus", localSkus)
-                .query((rs, rowNum) -> new WarehouseStockView(
-                        rs.getLong("warehouse_id"),
-                        rs.getString("warehouse_code"),
-                        rs.getString("warehouse_name"),
-                        rs.getString("local_sku"),
-                        rs.getInt("available_qty"),
-                        rs.getInt("reserved_qty"),
-                        rs.getInt("in_transit_qty"),
-                        rs.getInt("age_days")))
+                .param("localSkus", localSkus)
+                .query((resultSet, rowNum) -> new WarehouseStockView(
+                        resultSet.getLong("warehouse_id"),
+                        resultSet.getString("warehouse_code"),
+                        resultSet.getString("warehouse_name"),
+                        resultSet.getString("local_sku"),
+                        resultSet.getInt("available_qty"),
+                        resultSet.getInt("reserved_qty"),
+                        resultSet.getInt("in_transit_qty"),
+                        resultSet.getInt("age_days")))
                 .list();
     }
 
     public Optional<Long> findWarehouseIdByCode(String warehouseCode) {
-        return jdbcClient.sql("SELECT id FROM wms_warehouse WHERE warehouse_code = :code")
-                .param("code", warehouseCode)
+        return jdbcClient.sql("SELECT id FROM wms_warehouse WHERE warehouse_code = :warehouseCode")
+                .param("warehouseCode", warehouseCode)
                 .query(Long.class)
                 .optional();
     }
 
-    public int reserveInventory(Long warehouseId, String localSku, int qty) {
+    public int reserveInventory(Long warehouseId, String localSku, int quantity) {
         String sql = """
                 UPDATE wms_inventory
-                SET available_qty = available_qty - :qty,
-                    reserved_qty = reserved_qty + :qty,
+                SET available_qty = available_qty - :quantity,
+                    reserved_qty = reserved_qty + :quantity,
                     version = version + 1
-                WHERE warehouse_id = :whId
-                  AND local_sku = :sku
-                  AND available_qty >= :qty
+                WHERE warehouse_id = :warehouseId
+                  AND local_sku = :localSku
+                  AND available_qty >= :quantity
                 """;
         return jdbcClient.sql(sql)
-                .param("qty", qty)
-                .param("whId", warehouseId)
-                .param("sku", localSku)
+                .param("quantity", quantity)
+                .param("warehouseId", warehouseId)
+                .param("localSku", localSku)
                 .update();
     }
 
@@ -175,34 +182,35 @@ public class OmsRepository {
             BigDecimal newShippingFeeUsd) {
         String sql = """
                 UPDATE oms_order
-                SET assigned_warehouse_id = :whId,
-                    carrier_code = :carrier,
-                    shipping_fee_usd = :fee,
+                SET assigned_warehouse_id = :targetWarehouseId,
+                    carrier_code = :targetCarrierCode,
+                    shipping_fee_usd = :newShippingFeeUsd,
                     status = 'ALLOCATED',
                     exception_type = NULL,
                     version = version + 1
-                WHERE id = :orderId AND version = :version
+                WHERE id = :orderId AND version = :expectedVersion
                 """;
         return jdbcClient.sql(sql)
-                .param("whId", targetWarehouseId)
-                .param("carrier", targetCarrierCode)
-                .param("fee", newShippingFeeUsd)
+                .param("targetWarehouseId", targetWarehouseId)
+                .param("targetCarrierCode", targetCarrierCode)
+                .param("newShippingFeeUsd", newShippingFeeUsd)
                 .param("orderId", orderId)
-                .param("version", expectedVersion)
+                .param("expectedVersion", expectedVersion)
                 .update();
     }
 
-    public void markTicketExecuted(String ticketNo, String idempotencyKey, String approvedBy, BigDecimal savedUsd) {
+    public void markTicketExecuted(
+            String ticketNo, String idempotencyKey, String approvedBy, BigDecimal savedUsd) {
         String sql = """
                 UPDATE oms_exception_ticket
                 SET approval_status = 'EXECUTED',
-                    idempotency_key = :idemKey,
+                    idempotency_key = :idempotencyKey,
                     approved_by = :approvedBy,
                     estimated_saving_usd = :savedUsd
                 WHERE ticket_no = :ticketNo
                 """;
         jdbcClient.sql(sql)
-                .param("idemKey", idempotencyKey)
+                .param("idempotencyKey", idempotencyKey)
                 .param("approvedBy", approvedBy)
                 .param("savedUsd", savedUsd)
                 .param("ticketNo", ticketNo)
@@ -227,7 +235,9 @@ public class OmsRepository {
     }
 
     public void backfillOrderItemLocalSku(Long orderId, String platformSku, String localSku) {
-        jdbcClient.sql("UPDATE oms_order_item SET local_sku = :localSku WHERE order_id = :orderId AND platform_sku = :platformSku")
+        String sql = "UPDATE oms_order_item SET local_sku = :localSku "
+                + "WHERE order_id = :orderId AND platform_sku = :platformSku";
+        jdbcClient.sql(sql)
                 .param("localSku", localSku)
                 .param("orderId", orderId)
                 .param("platformSku", platformSku)
@@ -249,7 +259,7 @@ public class OmsRepository {
                 .optional();
     }
 
-    public double calculateMappingCoveragePct() {
+    public double calculateMappingCoveragePercent() {
         Integer total = jdbcClient.sql("SELECT COUNT(*) FROM platform_sku_mapping").query(Integer.class).single();
         if (total == null || total == 0) {
             return 100.0;
@@ -260,22 +270,22 @@ public class OmsRepository {
         return Math.round(((mapped != null ? mapped : 0) * 1000.0) / total) / 10.0;
     }
 
-    private ExceptionTicketDto mapTicket(java.sql.ResultSet rs, int rowNum) throws java.sql.SQLException {
+    private ExceptionTicketDto mapTicket(ResultSet resultSet, int rowNum) throws SQLException {
         return new ExceptionTicketDto(
-                rs.getLong("id"),
-                rs.getString("ticket_no"),
-                rs.getString("order_no"),
-                rs.getString("platform"),
-                rs.getString("ticket_type"),
-                rs.getString("title"),
-                rs.getString("summary"),
-                rs.getString("thread_id"),
-                rs.getString("diagnosis_summary"),
-                rs.getString("recommended_action_json"),
-                rs.getBigDecimal("estimated_saving_usd"),
-                rs.getString("approval_status"),
-                rs.getString("idempotency_key"),
-                rs.getString("approved_by"),
-                rs.getObject("resolved_ms", Integer.class));
+                resultSet.getLong("id"),
+                resultSet.getString("ticket_no"),
+                resultSet.getString("order_no"),
+                resultSet.getString("platform"),
+                resultSet.getString("ticket_type"),
+                resultSet.getString("title"),
+                resultSet.getString("summary"),
+                resultSet.getString("thread_id"),
+                resultSet.getString("diagnosis_summary"),
+                resultSet.getString("recommended_action_json"),
+                resultSet.getBigDecimal("estimated_saving_usd"),
+                resultSet.getString("approval_status"),
+                resultSet.getString("idempotency_key"),
+                resultSet.getString("approved_by"),
+                resultSet.getObject("resolved_ms", Integer.class));
     }
 }

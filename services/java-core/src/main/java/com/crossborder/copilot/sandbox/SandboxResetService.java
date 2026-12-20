@@ -37,9 +37,9 @@ public class SandboxResetService {
             String rawSql = Files.readString(path, StandardCharsets.UTF_8);
             // Strip USE statement since connection is already bound to crossborder_copilot
             String executableSql = rawSql.replaceAll("(?im)^\\s*USE\\s+crossborder_copilot\\s*;\\s*$", "");
-            try (Connection conn = dataSource.getConnection()) {
+            try (Connection connection = dataSource.getConnection()) {
                 ScriptUtils.executeSqlScript(
-                        conn,
+                        connection,
                         new EncodedResource(new ByteArrayResource(executableSql.getBytes(StandardCharsets.UTF_8)), StandardCharsets.UTF_8));
             }
             log.info("sandbox_reset_completed seedPath={}", path.toAbsolutePath());

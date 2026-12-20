@@ -33,29 +33,29 @@ public class PlatformConnectorService {
         List<String> allLogs = new ArrayList<>();
 
         for (PlatformSyncAdapter adapter : adapters) {
-            PlatformSyncResult res = adapter.syncOrdersAndSettlements(simulateRateLimit);
-            results.add(res);
-            allLogs.addAll(res.eventLogs());
+            PlatformSyncResult result = adapter.syncOrdersAndSettlements(simulateRateLimit);
+            results.add(result);
+            allLogs.addAll(result.eventLogs());
         }
 
-        int total429 = results.stream().mapToInt(PlatformSyncResult::rateLimit429Count).sum();
+        int totalRateLimit429 = results.stream().mapToInt(PlatformSyncResult::rateLimit429Count).sum();
         int totalOrders = results.stream().mapToInt(PlatformSyncResult::ordersSynced).sum();
         int totalUnmapped = results.stream().mapToInt(PlatformSyncResult::unmappedSkuIntercepted).sum();
-        BigDecimal coveragePct = BigDecimal.valueOf(omsRepository.calculateMappingCoveragePct())
+        BigDecimal coveragePercent = BigDecimal.valueOf(omsRepository.calculateMappingCoveragePercent())
                 .setScale(1, RoundingMode.HALF_UP);
 
         MultiPlatformSyncResponse response = new MultiPlatformSyncResponse(
                 Instant.now(),
-                total429,
+                totalRateLimit429,
                 totalOrders,
                 totalUnmapped,
-                coveragePct,
+                coveragePercent,
                 List.copyOf(results),
                 List.copyOf(allLogs));
 
         lastSyncSnapshot.set(response);
         log.info("multi_platform_sync_done platforms={} rate429={} orders={} unmapped={}",
-                results.size(), total429, totalOrders, totalUnmapped);
+                results.size(), totalRateLimit429, totalOrders, totalUnmapped);
         return response;
     }
 
@@ -69,7 +69,7 @@ public class PlatformConnectorService {
             return false;
         }
         if ("Pending".equalsIgnoreCase(incoming.orderStatus())
-                && (incoming.destZip() == null || incoming.destZip().isBlank())) {
+                && (incoming.destinationZip() == null || incoming.destinationZip().isBlank())) {
             return false;
         }
         if (existingUpdatedAt != null && !incoming.platformUpdatedAt().isAfter(existingUpdatedAt)) {

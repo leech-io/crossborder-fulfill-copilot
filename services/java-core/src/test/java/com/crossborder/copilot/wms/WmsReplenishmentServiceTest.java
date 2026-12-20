@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
 import com.crossborder.copilot.wms.WmsDtos.InventorySnapshot;
-import com.crossborder.copilot.wms.WmsDtos.ReplenishmentCalcRequest;
+import com.crossborder.copilot.wms.WmsDtos.ReplenishmentCalculationRequest;
 import com.crossborder.copilot.wms.WmsDtos.ReplenishmentRecommendation;
 import com.crossborder.copilot.wms.WmsDtos.SkuFinancialProfile;
 import java.math.BigDecimal;
@@ -37,18 +37,18 @@ class WmsReplenishmentServiceTest {
         when(wmsRepository.findInventory("US_WEST_LA", "SOFA-PAD-202")).thenReturn(Optional.of(sofaPad));
         when(wmsRepository.findSkuFinancialProfile("SOFA-PAD-202")).thenReturn(Optional.of(negativeMargin));
 
-        ReplenishmentRecommendation rec = service.calculateReplenishment(
-                new ReplenishmentCalcRequest("US_WEST_LA", "SOFA-PAD-202"));
+        ReplenishmentRecommendation recommendation = service.calculateReplenishment(
+                new ReplenishmentCalculationRequest("US_WEST_LA", "SOFA-PAD-202"));
 
-        assertThat(rec.riskLevel()).isEqualTo("NEGATIVE_MARGIN_BLOCKED");
-        assertThat(rec.status()).isEqualTo("BLOCKED");
-        assertThat(rec.suggestedAirQty()).isZero();
-        assertThat(rec.suggestedSeaQty()).isZero();
-        assertThat(rec.rationale()).contains("负毛利").contains("28.00%");
+        assertThat(recommendation.riskLevel()).isEqualTo("NEGATIVE_MARGIN_BLOCKED");
+        assertThat(recommendation.status()).isEqualTo("BLOCKED");
+        assertThat(recommendation.suggestedAirQuantity()).isZero();
+        assertThat(recommendation.suggestedSeaQuantity()).isZero();
+        assertThat(recommendation.rationale()).contains("负毛利").contains("28.00%");
     }
 
     @Test
-    void calculateReplenishment_shouldComputeAirAndSeaQuantitiesForHealthyStockoutSku() {
+    void calculateReplenishment_shouldComputeAirAndSeaQuantitiesForHealthyLowStockSku() {
         InventorySnapshot chair = new InventorySnapshot(
                 1L, 1L, "US_WEST_LA", "美西洛杉矶仓", "US", 32, 7, new BigDecimal("0.8500"),
                 "CHAIR-ERG-09", "人体工学办公椅", "FURNITURE",
@@ -60,18 +60,18 @@ class WmsReplenishmentServiceTest {
         when(wmsRepository.findInventory("US_WEST_LA", "CHAIR-ERG-09")).thenReturn(Optional.of(chair));
         when(wmsRepository.findSkuFinancialProfile("CHAIR-ERG-09")).thenReturn(Optional.of(healthyMargin));
 
-        ReplenishmentRecommendation rec = service.calculateReplenishment(
-                new ReplenishmentCalcRequest("US_WEST_LA", "CHAIR-ERG-09"));
+        ReplenishmentRecommendation recommendation = service.calculateReplenishment(
+                new ReplenishmentCalculationRequest("US_WEST_LA", "CHAIR-ERG-09"));
 
-        assertThat(rec.riskLevel()).isEqualTo("STOCKOUT_HIGH");
-        assertThat(rec.daysOfSupply()).isEqualByComparingTo("4.86");
-        assertThat(rec.suggestedAirQty()).isPositive();
-        assertThat(rec.suggestedSeaQty()).isPositive();
-        assertThat(rec.estCostUsd()).isPositive();
+        assertThat(recommendation.riskLevel()).isEqualTo("OUT_OF_STOCK_HIGH");
+        assertThat(recommendation.daysOfSupply()).isEqualByComparingTo("4.86");
+        assertThat(recommendation.suggestedAirQuantity()).isPositive();
+        assertThat(recommendation.suggestedSeaQuantity()).isPositive();
+        assertThat(recommendation.estimatedCostUsd()).isPositive();
     }
 
     @Test
-    void calculateReplenishment_shouldIdentifyOveragedInventoryAbove180Days() {
+    void calculateReplenishment_shouldIdentifyAgedInventoryAbove180Days() {
         InventorySnapshot lamp = new InventorySnapshot(
                 13L, 2L, "US_EAST_NJ", "美东新泽西仓", "US", 38, 8, new BigDecimal("0.9200"),
                 "LAMP-LED-PRO", "全光谱护眼台灯 Pro", "ELECTRONICS",
@@ -83,12 +83,12 @@ class WmsReplenishmentServiceTest {
         when(wmsRepository.findInventory("US_EAST_NJ", "LAMP-LED-PRO")).thenReturn(Optional.of(lamp));
         when(wmsRepository.findSkuFinancialProfile("LAMP-LED-PRO")).thenReturn(Optional.of(profile));
 
-        ReplenishmentRecommendation rec = service.calculateReplenishment(
-                new ReplenishmentCalcRequest("US_EAST_NJ", "LAMP-LED-PRO"));
+        ReplenishmentRecommendation recommendation = service.calculateReplenishment(
+                new ReplenishmentCalculationRequest("US_EAST_NJ", "LAMP-LED-PRO"));
 
-        assertThat(rec.riskLevel()).isEqualTo("OVERAGED");
-        assertThat(rec.suggestedAirQty()).isZero();
-        assertThat(rec.suggestedSeaQty()).isZero();
-        assertThat(rec.rationale()).contains("214");
+        assertThat(recommendation.riskLevel()).isEqualTo("AGED");
+        assertThat(recommendation.suggestedAirQuantity()).isZero();
+        assertThat(recommendation.suggestedSeaQuantity()).isZero();
+        assertThat(recommendation.rationale()).contains("214");
     }
 }

@@ -28,16 +28,16 @@ class PlatformConnectorServiceTest {
 
         UpstreamOrderPayload stale = new UpstreamOrderPayload(
                 "AMAZON", "US", "114-1", "Unshipped",
-                Instant.parse("2026-12-19T09:50:00Z"), "US", "90015", "SKU1", 1, new BigDecimal("99.00"));
-        UpstreamOrderPayload pendingNoZip = new UpstreamOrderPayload(
+                Instant.parse("2026-12-19T09:50:00Z"), "US", "90015", "SKU-1", 1, new BigDecimal("99.00"));
+        UpstreamOrderPayload pendingWithoutZip = new UpstreamOrderPayload(
                 "AMAZON", "US", "114-2", "Pending",
-                Instant.parse("2026-12-19T10:05:00Z"), "US", null, "SKU1", 1, new BigDecimal("99.00"));
+                Instant.parse("2026-12-19T10:05:00Z"), "US", null, "SKU-1", 1, new BigDecimal("99.00"));
         UpstreamOrderPayload freshUnshipped = new UpstreamOrderPayload(
                 "AMAZON", "US", "114-1", "Unshipped",
-                Instant.parse("2026-12-19T10:05:00Z"), "US", "90015", "SKU1", 1, new BigDecimal("99.00"));
+                Instant.parse("2026-12-19T10:05:00Z"), "US", "90015", "SKU-1", 1, new BigDecimal("99.00"));
 
         assertThat(service.shouldApplyUpstreamUpdate(current, stale)).isFalse();
-        assertThat(service.shouldApplyUpstreamUpdate(null, pendingNoZip)).isFalse();
+        assertThat(service.shouldApplyUpstreamUpdate(null, pendingWithoutZip)).isFalse();
         assertThat(service.shouldApplyUpstreamUpdate(current, freshUnshipped)).isTrue();
     }
 
@@ -53,11 +53,11 @@ class PlatformConnectorServiceTest {
             public PlatformSyncResult syncOrdersAndSettlements(boolean simulateRateLimit) {
                 return new PlatformSyncResult(
                         "AMAZON", simulateRateLimit ? 2 : 0, simulateRateLimit ? 2 : 0,
-                        "amz_next_tok_09", "DONE", 12, 1, 1, 0,
+                        "amazon_next_token_09", "DONE", 12, 1, 1, 0,
                         List.of("Amazon SP-API 遇 429 自动指数退避重试成功"));
             }
         };
-        PlatformSyncAdapter ml = new PlatformSyncAdapter() {
+        PlatformSyncAdapter mercadoLibre = new PlatformSyncAdapter() {
             @Override
             public String platformName() {
                 return "MERCADO_LIBRE";
@@ -66,20 +66,20 @@ class PlatformConnectorServiceTest {
             @Override
             public PlatformSyncResult syncOrdersAndSettlements(boolean simulateRateLimit) {
                 return new PlatformSyncResult(
-                        "MERCADO_LIBRE", 0, 0, "ml_mx_cur_09", "DONE", 5, 0, 0, 1,
+                        "MERCADO_LIBRE", 0, 0, "mercado_cursor_09", "DONE", 5, 0, 0, 1,
                         List.of("美客多 MX 发现未映射 SKU ML-MX-8821 已入异常队列"));
             }
         };
 
-        when(omsRepository.calculateMappingCoveragePct()).thenReturn(94.7);
-        PlatformConnectorService service = new PlatformConnectorService(List.of(amazon, ml), omsRepository);
+        when(omsRepository.calculateMappingCoveragePercent()).thenReturn(94.7);
+        PlatformConnectorService service = new PlatformConnectorService(List.of(amazon, mercadoLibre), omsRepository);
 
-        MultiPlatformSyncResponse resp = service.triggerSync(true);
+        MultiPlatformSyncResponse response = service.triggerSync(true);
 
-        assertThat(resp.totalRateLimit429Handled()).isEqualTo(2);
-        assertThat(resp.totalOrdersProcessed()).isEqualTo(17);
-        assertThat(resp.totalUnmappedIntercepted()).isEqualTo(1);
-        assertThat(resp.skuMappingCoveragePct()).isEqualByComparingTo("94.7");
-        assertThat(resp.recentLogs()).hasSize(2);
+        assertThat(response.totalRateLimit429Handled()).isEqualTo(2);
+        assertThat(response.totalOrdersProcessed()).isEqualTo(17);
+        assertThat(response.totalUnmappedIntercepted()).isEqualTo(1);
+        assertThat(response.skuMappingCoveragePercent()).isEqualByComparingTo("94.7");
+        assertThat(response.recentLogs()).hasSize(2);
     }
 }

@@ -25,13 +25,13 @@ public final class OmsDtos {
             String approvalStatus,
             String idempotencyKey,
             String approvedBy,
-            Integer resolvedMs) {}
+            Integer resolvedMillis) {}
 
     public record OrderItemDto(
             Long id,
             String localSku,
             String platformSku,
-            int qty,
+            int quantity,
             BigDecimal weightKg,
             BigDecimal lengthCm,
             BigDecimal widthCm,
@@ -46,9 +46,9 @@ public final class OmsDtos {
             String marketplace,
             String platformOrderId,
             Instant platformUpdatedAt,
-            String destCountry,
-            String destZip,
-            String destZone,
+            String destinationCountry,
+            String destinationZip,
+            String destinationZone,
             Long assignedWarehouseId,
             String assignedWarehouseCode,
             String carrierCode,
@@ -63,9 +63,9 @@ public final class OmsDtos {
             String warehouseCode,
             String warehouseName,
             String localSku,
-            int availableQty,
-            int reservedQty,
-            int inTransitQty,
+            int availableQuantity,
+            int reservedQuantity,
+            int inTransitQuantity,
             int ageDays) {}
 
     public record OrderFulfillmentContext(

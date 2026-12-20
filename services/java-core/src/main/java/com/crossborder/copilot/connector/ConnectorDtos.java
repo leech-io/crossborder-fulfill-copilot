@@ -14,10 +14,10 @@ public final class ConnectorDtos {
             String platformOrderId,
             String orderStatus,
             Instant platformUpdatedAt,
-            String destCountry,
-            String destZip,
+            String destinationCountry,
+            String destinationZip,
             String platformSku,
-            int qty,
+            int quantity,
             BigDecimal amountUsd) {}
 
     public record PlatformSyncResult(
@@ -37,7 +37,7 @@ public final class ConnectorDtos {
             int totalRateLimit429Handled,
             int totalOrdersProcessed,
             int totalUnmappedIntercepted,
-            BigDecimal skuMappingCoveragePct,
+            BigDecimal skuMappingCoveragePercent,
             List<PlatformSyncResult> platformResults,
             List<String> recentLogs) {}
 }

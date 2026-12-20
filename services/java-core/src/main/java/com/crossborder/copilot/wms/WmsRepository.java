@@ -4,6 +4,8 @@ import com.crossborder.copilot.wms.WmsDtos.InventorySnapshot;
 import com.crossborder.copilot.wms.WmsDtos.ReplenishmentRecommendation;
 import com.crossborder.copilot.wms.WmsDtos.SkuFinancialProfile;
 import java.math.BigDecimal;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -27,11 +29,11 @@ public class WmsRepository {
                        i.unit_cost_usd, i.unit_cbm, i.version
                 FROM wms_inventory i
                 JOIN wms_warehouse w ON w.id = i.warehouse_id
-                WHERE w.warehouse_code = :whCode AND i.local_sku = :sku
+                WHERE w.warehouse_code = :warehouseCode AND i.local_sku = :localSku
                 """;
         return jdbcClient.sql(sql)
-                .param("whCode", warehouseCode)
-                .param("sku", localSku)
+                .param("warehouseCode", warehouseCode)
+                .param("localSku", localSku)
                 .query(this::mapSnapshot)
                 .optional();
     }
@@ -54,18 +56,19 @@ public class WmsRepository {
         String sql = """
                 SELECT local_sku, net_margin_pct, return_rate_pct, est_saving_or_loss_usd
                 FROM wms_replenishment_plan
-                WHERE local_sku = :sku
+                WHERE local_sku = :localSku
                 LIMIT 1
                 """;
         return jdbcClient.sql(sql)
-                .param("sku", localSku)
-                .query((rs, rowNum) -> {
-                    BigDecimal marginPct = rs.getBigDecimal("net_margin_pct");
-                    BigDecimal returnPct = rs.getBigDecimal("return_rate_pct");
-                    BigDecimal unitProfit = marginPct.compareTo(BigDecimal.ZERO) < 0
+                .param("localSku", localSku)
+                .query((resultSet, rowNum) -> {
+                    BigDecimal marginPercent = resultSet.getBigDecimal("net_margin_pct");
+                    BigDecimal returnPercent = resultSet.getBigDecimal("return_rate_pct");
+                    BigDecimal unitProfit = marginPercent.compareTo(BigDecimal.ZERO) < 0
                             ? new BigDecimal("-3.20")
                             : new BigDecimal("18.50");
-                    return new SkuFinancialProfile(rs.getString("local_sku"), marginPct, returnPct, unitProfit);
+                    return new SkuFinancialProfile(
+                            resultSet.getString("local_sku"), marginPercent, returnPercent, unitProfit);
                 })
                 .optional();
     }
@@ -80,51 +83,52 @@ public class WmsRepository {
                 FROM wms_replenishment_plan p
                 JOIN wms_warehouse w ON w.id = p.warehouse_id
                 JOIN wms_inventory i ON i.warehouse_id = p.warehouse_id AND i.local_sku = p.local_sku
-                ORDER BY FIELD(p.risk_level, 'NEGATIVE_MARGIN_BLOCKED', 'STOCKOUT_HIGH', 'OVERAGED', 'HEALTHY'), p.days_of_supply ASC
+                ORDER BY FIELD(p.risk_level, 'NEGATIVE_MARGIN_BLOCKED', 'OUT_OF_STOCK_HIGH', 'AGED', 'HEALTHY'),
+                         p.days_of_supply ASC
                 """;
         return jdbcClient.sql(sql)
-                .query((rs, rowNum) -> new ReplenishmentRecommendation(
-                        rs.getString("warehouse_code"),
-                        rs.getString("warehouse_name"),
-                        rs.getString("local_sku"),
-                        rs.getString("sku_name"),
-                        rs.getString("risk_level"),
-                        rs.getBigDecimal("days_of_supply"),
-                        rs.getBigDecimal("net_margin_pct"),
-                        rs.getBigDecimal("return_rate_pct"),
-                        rs.getInt("available_qty"),
-                        rs.getBigDecimal("avg_daily_sales"),
-                        rs.getInt("age_days"),
-                        rs.getInt("suggested_air_qty"),
-                        rs.getInt("suggested_sea_qty"),
-                        rs.getBigDecimal("est_cost_usd"),
-                        rs.getBigDecimal("est_saving_or_loss_usd"),
-                        rs.getString("rationale"),
-                        rs.getString("status")))
+                .query((resultSet, rowNum) -> new ReplenishmentRecommendation(
+                        resultSet.getString("warehouse_code"),
+                        resultSet.getString("warehouse_name"),
+                        resultSet.getString("local_sku"),
+                        resultSet.getString("sku_name"),
+                        resultSet.getString("risk_level"),
+                        resultSet.getBigDecimal("days_of_supply"),
+                        resultSet.getBigDecimal("net_margin_pct"),
+                        resultSet.getBigDecimal("return_rate_pct"),
+                        resultSet.getInt("available_qty"),
+                        resultSet.getBigDecimal("avg_daily_sales"),
+                        resultSet.getInt("age_days"),
+                        resultSet.getInt("suggested_air_qty"),
+                        resultSet.getInt("suggested_sea_qty"),
+                        resultSet.getBigDecimal("est_cost_usd"),
+                        resultSet.getBigDecimal("est_saving_or_loss_usd"),
+                        resultSet.getString("rationale"),
+                        resultSet.getString("status")))
                 .list();
     }
 
-    private InventorySnapshot mapSnapshot(java.sql.ResultSet rs, int rowNum) throws java.sql.SQLException {
+    private InventorySnapshot mapSnapshot(ResultSet resultSet, int rowNum) throws SQLException {
         return new InventorySnapshot(
-                rs.getLong("id"),
-                rs.getLong("warehouse_id"),
-                rs.getString("warehouse_code"),
-                rs.getString("warehouse_name"),
-                rs.getString("country"),
-                rs.getInt("sea_lead_days"),
-                rs.getInt("air_lead_days"),
-                rs.getBigDecimal("daily_storage_rate_cbm"),
-                rs.getString("local_sku"),
-                rs.getString("sku_name"),
-                rs.getString("category"),
-                rs.getInt("available_qty"),
-                rs.getInt("reserved_qty"),
-                rs.getInt("in_transit_qty"),
-                rs.getBigDecimal("avg_daily_sales"),
-                rs.getInt("age_days"),
-                rs.getInt("safety_stock_days"),
-                rs.getBigDecimal("unit_cost_usd"),
-                rs.getBigDecimal("unit_cbm"),
-                rs.getInt("version"));
+                resultSet.getLong("id"),
+                resultSet.getLong("warehouse_id"),
+                resultSet.getString("warehouse_code"),
+                resultSet.getString("warehouse_name"),
+                resultSet.getString("country"),
+                resultSet.getInt("sea_lead_days"),
+                resultSet.getInt("air_lead_days"),
+                resultSet.getBigDecimal("daily_storage_rate_cbm"),
+                resultSet.getString("local_sku"),
+                resultSet.getString("sku_name"),
+                resultSet.getString("category"),
+                resultSet.getInt("available_qty"),
+                resultSet.getInt("reserved_qty"),
+                resultSet.getInt("in_transit_qty"),
+                resultSet.getBigDecimal("avg_daily_sales"),
+                resultSet.getInt("age_days"),
+                resultSet.getInt("safety_stock_days"),
+                resultSet.getBigDecimal("unit_cost_usd"),
+                resultSet.getBigDecimal("unit_cbm"),
+                resultSet.getInt("version"));
     }
 }

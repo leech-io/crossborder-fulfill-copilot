@@ -42,18 +42,18 @@ class TmsRateEngineServiceTest {
 
         when(tmsRepository.findRates(eq("US_WEST_LA"), eq("US_REMOTE_AK"), any())).thenReturn(rules);
 
-        RateCompareRequest req = new RateCompareRequest(
+        RateCompareRequest request = new RateCompareRequest(
                 "US_WEST_LA", "US_REMOTE_AK", "99701",
                 new BigDecimal("18.500"), new BigDecimal("128.00"), "UPS_GROUND");
 
-        RateCompareResponse resp = service.compareChannels(req);
+        RateCompareResponse response = service.compareChannels(request);
 
-        assertThat(resp.currentFeeUsd()).isEqualByComparingTo("68.50");
-        assertThat(resp.recommendedChannel().carrierCode()).isEqualTo("FEDEX_HOME");
-        assertThat(resp.recommendedChannel().totalFeeUsd()).isEqualByComparingTo("42.20");
-        assertThat(resp.estimatedSavingUsd()).isEqualByComparingTo("26.30");
-        assertThat(resp.savingPercent()).isEqualByComparingTo("38.39");
-        assertThat(resp.quotes()).hasSize(3);
+        assertThat(response.currentFeeUsd()).isEqualByComparingTo("68.50");
+        assertThat(response.recommendedChannel().carrierCode()).isEqualTo("FEDEX_HOME");
+        assertThat(response.recommendedChannel().totalFeeUsd()).isEqualByComparingTo("42.20");
+        assertThat(response.estimatedSavingUsd()).isEqualByComparingTo("26.30");
+        assertThat(response.savingPercent()).isEqualByComparingTo("38.39");
+        assertThat(response.quotes()).hasSize(3);
     }
 
     @Test
@@ -71,16 +71,16 @@ class TmsRateEngineServiceTest {
                         new BigDecimal("15.001"), new BigDecimal("35.000"), new BigDecimal("31.50"),
                         new BigDecimal("122.00"), new BigDecimal("24.00"), null, BigDecimal.ZERO, 4)));
 
-        SplitVsConsolidateRequest req = new SplitVsConsolidateRequest(
+        SplitVsConsolidateRequest request = new SplitVsConsolidateRequest(
                 "US_WEST_LA", "US_EAST_NJ", "US_WEST", "90015",
                 new BigDecimal("11.000"), new BigDecimal("14.000"), new BigDecimal("78.00"));
 
-        SplitVsConsolidateResponse resp = service.compareSplitVsConsolidate(req);
+        SplitVsConsolidateResponse response = service.compareSplitVsConsolidate(request);
 
-        assertThat(resp.splitTotalFeeUsd()).isEqualByComparingTo("46.30");
-        assertThat(resp.consolidatedTotalFeeUsd()).isEqualByComparingTo("31.50");
-        assertThat(resp.recommendedStrategy()).isEqualTo("CONSOLIDATE_REROUTE");
-        assertThat(resp.recommendedWarehouseCode()).isEqualTo("US_EAST_NJ");
-        assertThat(resp.estimatedSavingUsd()).isEqualByComparingTo("14.80");
+        assertThat(response.splitTotalFeeUsd()).isEqualByComparingTo("46.30");
+        assertThat(response.consolidatedTotalFeeUsd()).isEqualByComparingTo("31.50");
+        assertThat(response.recommendedStrategy()).isEqualTo("CONSOLIDATE_REROUTE");
+        assertThat(response.recommendedWarehouseCode()).isEqualTo("US_EAST_NJ");
+        assertThat(response.estimatedSavingUsd()).isEqualByComparingTo("14.80");
     }
 }

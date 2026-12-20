@@ -16,24 +16,24 @@ public final class WmsDtos {
             String country,
             int seaLeadDays,
             int airLeadDays,
-            BigDecimal dailyStorageRateCbm,
+            BigDecimal dailyStorageRatePerCubicMeter,
             String localSku,
             String skuName,
             String category,
-            int availableQty,
-            int reservedQty,
-            int inTransitQty,
-            BigDecimal avgDailySales,
+            int availableQuantity,
+            int reservedQuantity,
+            int inTransitQuantity,
+            BigDecimal averageDailySales,
             int ageDays,
             int safetyStockDays,
             BigDecimal unitCostUsd,
-            BigDecimal unitCbm,
+            BigDecimal unitCubicMeters,
             int version) {}
 
     public record SkuFinancialProfile(
             String localSku,
-            BigDecimal netMarginPct,
-            BigDecimal returnRatePct,
+            BigDecimal netMarginPercent,
+            BigDecimal returnRatePercent,
             BigDecimal unitNetProfitUsd) {}
 
     public record ReplenishmentRecommendation(
@@ -43,26 +43,26 @@ public final class WmsDtos {
             String skuName,
             String riskLevel,
             BigDecimal daysOfSupply,
-            BigDecimal netMarginPct,
-            BigDecimal returnRatePct,
-            int availableQty,
-            BigDecimal avgDailySales,
+            BigDecimal netMarginPercent,
+            BigDecimal returnRatePercent,
+            int availableQuantity,
+            BigDecimal averageDailySales,
             int ageDays,
-            int suggestedAirQty,
-            int suggestedSeaQty,
-            BigDecimal estCostUsd,
-            BigDecimal estSavingOrLossUsd,
+            int suggestedAirQuantity,
+            int suggestedSeaQuantity,
+            BigDecimal estimatedCostUsd,
+            BigDecimal estimatedImpactUsd,
             String rationale,
             String status) {}
 
-    public record ReplenishmentCalcRequest(
+    public record ReplenishmentCalculationRequest(
             @NotBlank String warehouseCode,
             @NotBlank String localSku) {}
 
     public record InventoryRadarResponse(
-            int highRiskStockoutCount,
+            int highRiskOutOfStockCount,
             int negativeMarginBlockedCount,
-            int overagedCount,
-            BigDecimal nextMonthOveragedStorageUsd,
+            int agedInventoryCount,
+            BigDecimal nextMonthAgedStorageUsd,
             List<ReplenishmentRecommendation> items) {}
 }

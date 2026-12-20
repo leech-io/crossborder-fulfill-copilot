@@ -14,7 +14,7 @@ public final class TmsDtos {
             Long id,
             String carrierCode,
             String originWarehouseCode,
-            String destZone,
+            String destinationZone,
             BigDecimal weightMinKg,
             BigDecimal weightMaxKg,
             BigDecimal baseFeeUsd,
@@ -26,8 +26,8 @@ public final class TmsDtos {
 
     public record RateCompareRequest(
             @NotBlank String originWarehouseCode,
-            @NotBlank String destZone,
-            @NotBlank String destZip,
+            @NotBlank String destinationZone,
+            @NotBlank String destinationZip,
             @NotNull @DecimalMin("0.01") BigDecimal weightKg,
             @NotNull @DecimalMin("0.1") BigDecimal longestSideCm,
             String currentCarrierCode) {}
@@ -45,8 +45,8 @@ public final class TmsDtos {
 
     public record RateCompareResponse(
             String originWarehouseCode,
-            String destZone,
-            String destZip,
+            String destinationZone,
+            String destinationZip,
             BigDecimal currentFeeUsd,
             ChannelQuote recommendedChannel,
             BigDecimal estimatedSavingUsd,
@@ -56,8 +56,8 @@ public final class TmsDtos {
     public record SplitVsConsolidateRequest(
             @NotBlank String primaryWarehouseCode,
             @NotBlank String fallbackWarehouseCode,
-            @NotBlank String destZone,
-            @NotBlank String destZip,
+            @NotBlank String destinationZone,
+            @NotBlank String destinationZip,
             @NotNull BigDecimal item1WeightKg,
             @NotNull BigDecimal item2WeightKg,
             @NotNull BigDecimal longestSideCm) {}

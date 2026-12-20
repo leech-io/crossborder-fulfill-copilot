@@ -39,14 +39,14 @@ public class OmsRerouteService {
         if (existing.isPresent() && "EXECUTED".equalsIgnoreCase(existing.get().approvalStatus())) {
             OrderRecord current = omsRepository.findOrderByNo(orderNo)
                     .orElseThrow(() -> DomainException.notFound("Order not found: " + orderNo));
-            List<String> skus = omsRepository.findItemsByOrderId(current.id()).stream()
+            List<String> localSkus = omsRepository.findItemsByOrderId(current.id()).stream()
                     .map(OrderItemDto::localSku)
                     .filter(Objects::nonNull)
                     .toList();
-            log.info("reroute_idempotent_replay orderNo={} idemKey={}", orderNo, request.idempotencyKey());
+            log.info("reroute_idempotent_replay orderNo={} idempotencyKey={}", orderNo, request.idempotencyKey());
             return new RerouteOrderResponse(
                     orderNo,
-                    "AUD-REPLAY-" + request.idempotencyKey(),
+                    "AUDIT-REPLAY-" + request.idempotencyKey(),
                     true,
                     current.status(),
                     current.status(),
@@ -57,13 +57,14 @@ public class OmsRerouteService {
                     current.shippingFeeUsd(),
                     current.shippingFeeUsd(),
                     existing.get().estimatedSavingUsd(),
-                    omsRepository.findWarehouseStocksBySkus(skus));
+                    omsRepository.findWarehouseStocksBySkus(localSkus));
         }
 
         OrderRecord order = omsRepository.findOrderByNo(orderNo)
                 .orElseThrow(() -> DomainException.notFound("Order not found: " + orderNo));
-        Long targetWhId = omsRepository.findWarehouseIdByCode(request.targetWarehouseCode())
-                .orElseThrow(() -> DomainException.badRequest("Unknown target warehouse: " + request.targetWarehouseCode()));
+        Long targetWarehouseId = omsRepository.findWarehouseIdByCode(request.targetWarehouseCode())
+                .orElseThrow(() -> DomainException.badRequest(
+                        "Unknown target warehouse: " + request.targetWarehouseCode()));
         List<OrderItemDto> items = omsRepository.findItemsByOrderId(order.id());
         if (items.isEmpty()) {
             throw DomainException.badRequest("Order has no line items: " + orderNo);
@@ -73,7 +74,7 @@ public class OmsRerouteService {
         List<String> sortedLockKeys = items.stream()
                 .map(OrderItemDto::localSku)
                 .filter(Objects::nonNull)
-                .map(sku -> targetWhId + ":" + sku)
+                .map(sku -> targetWarehouseId + ":" + sku)
                 .distinct()
                 .sorted()
                 .toList();
@@ -81,9 +82,10 @@ public class OmsRerouteService {
         return lockManager.executeWithOrderedLocks(sortedLockKeys, () -> {
             for (OrderItemDto item : items) {
                 if (item.localSku() == null) {
-                    throw DomainException.badRequest("Cannot reroute order containing unmapped SKU: " + item.platformSku());
+                    throw DomainException.badRequest(
+                            "Cannot reroute order containing unmapped SKU: " + item.platformSku());
                 }
-                int reserved = omsRepository.reserveInventory(targetWhId, item.localSku(), item.qty());
+                int reserved = omsRepository.reserveInventory(targetWarehouseId, item.localSku(), item.quantity());
                 if (reserved == 0) {
                     throw DomainException.conflict(
                             "Insufficient available stock at warehouse=" + request.targetWarehouseCode()
@@ -92,12 +94,17 @@ public class OmsRerouteService {
             }
 
             int updated = omsRepository.updateOrderRerouteOptimistic(
-                    order.id(), order.version(), targetWhId, request.targetCarrierCode(), request.newShippingFeeUsd());
+                    order.id(),
+                    order.version(),
+                    targetWarehouseId,
+                    request.targetCarrierCode(),
+                    request.newShippingFeeUsd());
             if (updated == 0) {
-                throw DomainException.conflict("Order was concurrently modified (optimistic lock mismatch): " + orderNo);
+                throw DomainException.conflict(
+                        "Order was concurrently modified (optimistic lock mismatch): " + orderNo);
             }
 
-            BigDecimal saved = order.shippingFeeUsd()
+            BigDecimal savedUsd = order.shippingFeeUsd()
                     .subtract(request.newShippingFeeUsd())
                     .max(BigDecimal.ZERO)
                     .setScale(2, RoundingMode.HALF_UP);
@@ -105,15 +112,18 @@ public class OmsRerouteService {
             String ticketNo = (request.ticketNo() != null && !request.ticketNo().isBlank())
                     ? request.ticketNo()
                     : orderNo;
-            omsRepository.markTicketExecuted(ticketNo, request.idempotencyKey(), request.approvedBy(), saved);
+            omsRepository.markTicketExecuted(ticketNo, request.idempotencyKey(), request.approvedBy(), savedUsd);
 
-            List<String> skus = items.stream().map(OrderItemDto::localSku).filter(Objects::nonNull).toList();
-            List<WarehouseStockView> refreshedStocks = omsRepository.findWarehouseStocksBySkus(skus);
-            String auditId = "AUD-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+            List<String> localSkus = items.stream()
+                    .map(OrderItemDto::localSku)
+                    .filter(Objects::nonNull)
+                    .toList();
+            List<WarehouseStockView> refreshedStocks = omsRepository.findWarehouseStocksBySkus(localSkus);
+            String auditId = "AUDIT-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
 
             log.info("order_rerouted auditId={} orderNo={} {}->{} {}->{} savedUsd={}",
                     auditId, orderNo, order.assignedWarehouseCode(), request.targetWarehouseCode(),
-                    order.carrierCode(), request.targetCarrierCode(), saved);
+                    order.carrierCode(), request.targetCarrierCode(), savedUsd);
 
             return new RerouteOrderResponse(
                     orderNo,
@@ -127,7 +137,7 @@ public class OmsRerouteService {
                     request.targetCarrierCode(),
                     order.shippingFeeUsd().setScale(2, RoundingMode.HALF_UP),
                     request.newShippingFeeUsd().setScale(2, RoundingMode.HALF_UP),
-                    saved,
+                    savedUsd,
                     List.copyOf(refreshedStocks));
         });
     }
