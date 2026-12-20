@@ -1,19 +1,54 @@
 # CrossBorder-Fulfill-Copilot
 
-> 面向深圳跨境电商（欧美 + 拉美多站点、3C 电子 + 家居大件、多海外仓）的企业级 **Java 供应链底座 + Python LangGraph Multi-Agent + FastMCP** 履约异常诊断与智能补货指挥台。
+> 面向深圳跨境电商（欧美 + 拉美多站点、3C 电子 + 家居大件、4 大海外仓）的企业级 **Java 21 供应链强事务核心 + Python 3.12 LangGraph Multi-Agent + FastMCP** 履约异常诊断与智能补货指挥台。  
+> 双后端统一落地 **务实版 DDD 四层架构（`interfaces / application / domain / infrastructure`）**，核心 `domain/` 零框架依赖。
 
-## 核心能力
+---
 
-1. **Tab 1 · 异常履约指挥台**：真实 ERP 待处理异常工单队列（缺货拆单/改仓、UPS/FedEx 尾程大件与偏远附加费避坑、美客多未映射 SKU 拦截、T+14 对账差异、4 仓巡检）+ 自由自然语言 Copilot + SSE 多智能体推理直播 + Hybrid RAG 原文条款溯源 + Redis 持久化 HITL 人工审批 + 分布式锁幂等回写。
-2. **Tab 2 · 库存补货与财务对账**：4 仓（美西 LA / 美东 NJ / 墨西哥城 / 德国汉堡）补货财务毛利体检、负毛利 SKU 补货拦截、超龄 >180 天滞销止损、T+14 平台结算对账差异归因与上游多平台同步适配监控（Amazon SP-API 429 限流退避、`NextToken` 游标、异步报表三步曲、Pending 订单幂等更新）。
-3. **Tab 3 · 安全护栏与 Eval 评测**：40 条标准评测集离线实测明细、`ai_agent_trace` 全链路可观测与主备模型自动降级日志、0 成本 4ms 实时 `sqlglot` AST 安全拦截测试与公网预算防刷监控。
+## 一、开发进度总览
 
-## 正式项目文档
+| 阶段 | 模块 | 核心技术栈 | 当前状态 |
+| :--- | :--- | :--- | :---: |
+| **Task 1** | 数据底座与政策语料 | MySQL 8.4（10 表 100% 中文注释 + 双账号最小权限 `cb_app`/`cb_readonly`）+ Redis 8.4 + 8 份跨境政策/SOP RAG 语料（460 行 / 37 条款段） | ✅ 已完成并真库验证 |
+| **Task 2** | Java 供应链核心 (`:18095`) | JDK 21 + Spring Boot 3.4 + **MyBatis-Plus 3.5.9（Mapper + XML）** + Redisson 排序分布式锁 + Lombok + **DDD 四层（JDK 21 `record` 充血模型）** | ✅ 已完成（11/11 单测 + 10/10 真库联调） |
+| **Task 3** | Python AI 编排引擎 (`:18096`) | Python 3.12 + `uv` + FastAPI SSE + **LangGraph `StateGraph`** + **真实 Redis Checkpointer** + **Hybrid RAG（BM25 + 向量 + RRF/Rerank）** + **FastMCP（8 工具读写分权）** + **`sqlglot` AST 只读护栏** + DeepSeek 主备降级与每日预算熔断 + **DDD 四层** | ✅ 已完成（31/31 单测 + 真进程重启恢复 + DeepSeek 实测连通） |
+| **Task 4** | React ERP 指挥台前端 | React 19 + Vite + TypeScript（严格对齐 Figma 3 个真 Tab 原型） | ⏳ 待启动 |
+| **Task 5** | 40 条 Eval 评测与云端部署 | 40 条自动化评测报告 + 腾讯云 2C4G 复用 `cost-cloud_default` / Caddy 2 部署包 | ⏳ 待启动 |
 
-- [设计文档（Spec）](docs/superpowers/specs/2026-12-19-crossborder-fulfill-copilot-design.md)
-- [实施计划（Implementation Plan）](docs/superpowers/plans/2026-12-19-crossborder-fulfill-copilot-implementation.md)
+---
 
-## 本地快速启动基础设施（Task 1）
+## 二、核心业务与工程能力
+
+1. **Tab 1 · 异常履约指挥台**：待处理异常工单队列（美西缺货拆单/改仓 `#AMZ-90421` 省 `$14.80`、UPS 超长 `128cm` + 阿拉斯加 `99701` 偏远附加费避坑 `#TTS-88312` 省 `$26.30`、美客多未映射 SKU 强拦截 `#ML-88210`、T+14 财务对账 `#FIN-2026W49`、4 仓财务毛利巡检 `#WMS-1219`）+ SSE 多智能体实时推理流 + Hybrid RAG 原文 `[文件 · 页码/条款]` 强溯源 + **Redis 持久化 HITL 人工审批（进程重启可续跑）** + Redisson 排序锁 + `Idempotency-Key` 幂等回写。
+2. **Tab 2 · 库存补货与财务对账**：4 仓（`US_WEST_LA` / `US_EAST_NJ` / `MX_CDMX` / `DE_HAMBURG`）确定性海空协同补货、近 30 天负毛利 `<0%` 或退货率 `>20%` 一票否决阻断（`SOFA-PAD-202`）、超龄 `>180` 天滞销清仓/跨仓调拨止损、T+14 账实差异勾稽（`-$412.80` 中精准识别 `$384.60` 可申诉项）及多平台同步适配（Amazon SP-API 429 退避、`NextToken` 游标、异步报表三步曲、Pending 无邮编拦截与 `platform_updated_at` 乱序防覆盖）。
+3. **Tab 3 · 安全护栏与可观测审计**：`sqlglot` AST 只读白名单（10 张业务表、禁 DML/DDL/堆叠注入/系统库/`SLEEP`/`LOAD_FILE`/`INTO OUTFILE`、强制 `LIMIT <= 100`）+ `cb_readonly` 只读账号双保险、0 成本实时安全拦截沙盒、主备模型 429/超时自动降级、每日美元预算熔断、单 IP Redis 限流与 `ai_agent_trace` 全链路落库。
+
+---
+
+## 三、双服务 DDD 四层架构
+
+仓库内 `services/java-core` 与 `services/ai-engine` 采用 100% 对称的 DDD 四层结构，详细对比与设计取舍见 [传统三层 vs DDD 四层架构对比指南](docs/architecture-three-layer-vs-ddd.md)：
+
+```text
+services/
+├── java-core/src/main/java/com/crossborder/copilot/
+│   ├── interfaces/      # rest/ 6 个 InternalController + GlobalExceptionHandler；dto/ 6 组 DTO
+│   ├── application/     # service/ 接口 + service/impl/ 事务与锁编排实现
+│   ├── domain/          # 零框架依赖！model/(JDK21 record 充血模型) + service/(纯领域服务) + repository/(端口接口)
+│   └── infrastructure/  # persistence/mapper/(MyBatis-Plus 3.5.9 + XML) + repository/ + lock/ + adapter/
+│
+└── ai-engine/src/copilot_ai/
+    ├── interfaces/      # api.py (FastAPI SSE 网关) + mcp_server.py (FastMCP 8 工具) + schemas.py
+    ├── application/     # agent_orchestrator.py (LangGraph StateGraph + HITL) + copilot_app_service.py
+    ├── domain/          # 零框架依赖！model.py + policies.py (sqlglot/预算/权限/RRF) + ports.py
+    └── infrastructure/  # config.py + llm_router.py (DeepSeek 主备) + redis_checkpointer.py + rag/ + java_core_acl.py
+```
+
+---
+
+## 四、本地快速启动与验证
+
+### 1. 启动本地 MySQL 8.4 + Redis 8.4 并初始化库表
 
 ```bash
 cp .env.example .env
@@ -22,4 +57,34 @@ make init-db
 make verify-readonly
 ```
 
-> 安全提醒：严禁将包含真实密钥的 `.env` 提交到 Git 仓库。AI 查数始终使用最小权限 `cb_readonly`（仅 `SELECT`），任何写操作均需经 HITL 人工审批并通过 Java 底座携带 `Idempotency-Key` 事务执行。
+### 2. 启动 Java Core 供应链底座（`:18095`，需 JDK 21）
+
+```bash
+cd services/java-core
+mvn clean test
+mvn spring-boot:run
+# 健康检查：curl http://127.0.0.1:18095/actuator/health
+```
+
+### 3. 启动 Python AI 编排引擎（`:18096`，需 Python 3.12 + `uv`）
+
+```bash
+cd services/ai-engine
+cp .env.example .env
+# 在 services/ai-engine/.env 中填入 PRIMARY_LLM_API_KEY（如 DeepSeek Key，已被 .gitignore 忽略）
+uv sync
+uv run pytest -q
+uv run uvicorn copilot_ai.interfaces.api:app --host 127.0.0.1 --port 18096
+# 健康检查：curl http://127.0.0.1:18096/health
+```
+
+---
+
+## 五、正式项目文档与语料索引
+
+- [系统设计文档（Spec）](docs/superpowers/specs/2026-12-19-crossborder-fulfill-copilot-design.md)
+- [分阶段实施计划（Implementation Plan）](docs/superpowers/plans/2026-12-19-crossborder-fulfill-copilot-implementation.md)
+- [传统三层 vs DDD 四层架构对比指南](docs/architecture-three-layer-vs-ddd.md)
+- [RAG 跨境政策与内部 SOP 知识库（8 份）](knowledge/policies/)
+
+> **安全红线**：严禁将包含真实 API Key、数据库或 SMTP 密码的 `.env` 提交到 Git 仓库（已被 `.gitignore` 全局忽略）。AI 查数始终经 `sqlglot` AST 白名单校验并通过最小权限 `cb_readonly` 账号执行，任何写库操作均需经 LangGraph `interrupt()` 人工审批并携带 `Idempotency-Key` 回调 Java 底座事务落库。
