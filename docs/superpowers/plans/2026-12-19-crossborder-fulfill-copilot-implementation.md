@@ -41,17 +41,15 @@
 
 ---
 
-### Task 2：Java 21 供应链底座（OMS / WMS / TMS / FIN + 多平台仿真适配层）
+### Task 2：Java 21 + Spring Boot 3.4 + MyBatis-Plus 3.5.9 供应链核心底座（DDD 四层架构）
 - **Files**：
-  - `services/java-core/pom.xml`、`Dockerfile`、`src/main/resources/application.yml`
-  - `services/java-core/src/main/java/com/crossborder/copilot/`：
-    - `oms/`（`OmsOrderService`, `OmsRerouteService`, `OmsTicketController` — Redisson 排序锁 + `Idempotency-Key` + 乐观锁事务）
-    - `wms/`（`WmsInventoryService`, `WmsReplenishmentService` — 确定性海空补货公式 + 近 30 天财务负毛利拦截 + 超龄仓储费止损试算）
-    - `tms/`（`TmsRateEngineService` — UPS/FedEx/USPS 分区、超长、偏远附加费精准规则引擎）
-    - `fin/`（`FinReconciliationService` — T+14 Settlement 勾稽对账、多币种折算、差异归因与索赔单生成）
-    - `connector/`（`MockPlatformSandboxController`, `PlatformSyncAdapter` 策略实现：`AmazonSpApiAdapter`, `MercadoLibreAdapter`, `TikTokShopAdapter` + Redis 令牌桶限流 + 429 指数退避 + `NextToken` 游标 + 异步报表三步曲）
-    - `sandbox/`（`SandboxResetService` — 事务一键恢复种子快照）
-  - `services/java-core/src/test/java/...`（完整单元测试与集成测试）
+  - `services/java-core/pom.xml`、`Dockerfile`、`src/main/resources/application.yml`、`src/main/resources/mapper/*.xml`
+  - `services/java-core/src/main/java/com/crossborder/copilot/`（严格遵循 DDD 四层与依赖倒置，`domain/` 零 Spring/MyBatis/Redisson 依赖）：
+    - `interfaces/`（`rest/` 6 个内部 REST 控制器 + `GlobalExceptionHandler`；`dto/` 6 组请求响应 DTO）
+    - `application/`（`service/` 7 个应用服务接口 + `service/impl/` 7 个 `@Service` 事务编排实现类）
+    - `domain/`（`model/` 充血聚合根与值对象：`FulfillmentOrder`, `InventoryItem`, `SkuFinancialHealth`, `CarrierRatePolicy`, `SettlementVariance`；`service/` 无框架侵入纯领域服务：`ReplenishmentDomainService`, `FreightPricingDomainService`, `UpstreamOrderGuardDomainService`；`repository/` 领域仓储与外部端口接口）
+    - `infrastructure/`（`config/` `RedissonConfig`, `DomainServiceConfig`；`persistence/mapper/` MyBatis-Plus 4 个 `@Mapper` + XML；`persistence/repository/` 4 个 MyBatis 仓储实现；`lock/` `RedissonLockAdapter`；`adapter/` 3 个上游平台适配器）
+  - `services/java-core/src/test/java/...`（纯领域服务单测 + 应用编排层单测）
 - **Interfaces**：对齐 Spec 第 5.1 节全部 `/internal/*` REST API。
 - **Steps**：
   - [ ] 先编写失败测试：Redisson 排序加锁防死锁 & 幂等重放、TMS 超长+偏远 `$68.50 vs $42.20` 精准算账、WMS `SOFA-PAD-202` 负毛利补货拦截、FIN `-$412.80` 差异勾稽、Amazon 429 退避与 Pending 乱序拒绝、未映射 SKU 进异常队列。

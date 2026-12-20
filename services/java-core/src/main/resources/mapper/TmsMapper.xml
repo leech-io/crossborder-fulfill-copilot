@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.crossborder.copilot.mapper.TmsMapper">
+<mapper namespace="com.crossborder.copilot.infrastructure.persistence.mapper.TmsMapper">
 
-    <resultMap id="CarrierRateRuleResultMap" type="com.crossborder.copilot.dto.TmsDtos$CarrierRateRule">
+    <resultMap id="CarrierRateRuleResultMap" type="com.crossborder.copilot.interfaces.dto.TmsDtos$CarrierRateRule">
         <constructor>
             <idArg column="id" javaType="java.lang.Long"/>
             <arg column="carrier_code" javaType="java.lang.String"/>
