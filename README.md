@@ -12,8 +12,9 @@
 | **Task 1** | 数据底座与政策语料 | MySQL 8.4（10 表 100% 中文注释 + 双账号最小权限 `cb_app`/`cb_readonly`）+ Redis 8.4 + 8 份跨境政策/SOP RAG 语料（460 行 / 37 条款段） | ✅ 已完成并真库验证 |
 | **Task 2** | Java 供应链核心 (`:18095`) | JDK 21 + Spring Boot 3.4 + **MyBatis-Plus 3.5.9（Mapper + XML）** + Redisson 排序分布式锁 + Lombok + **DDD 四层（JDK 21 `record` 充血模型）** | ✅ 已完成（11/11 单测 + 10/10 真库联调） |
 | **Task 3** | Python AI 编排引擎 (`:18096`) | Python 3.12 + `uv` + FastAPI SSE + **LangGraph `StateGraph`** + **真实 Redis Checkpointer** + **Hybrid RAG（BM25 + 向量 + RRF/Rerank）** + **FastMCP（8 工具读写分权）** + **`sqlglot` AST 只读护栏** + DeepSeek 主备降级与每日预算熔断 + **DDD 四层** | ✅ 已完成（31/31 单测 + 真进程重启恢复 + DeepSeek 实测连通） |
-| **Task 4** | React ERP 指挥台前端 | React 19 + Vite + TypeScript（严格对齐 Figma 3 个真 Tab 原型） | ⏳ 待启动 |
-| **Task 5** | 40 条 Eval 评测与云端部署 | 40 条自动化评测报告 + 腾讯云 2C4G 复用 `cost-cloud_default` / Caddy 2 部署包 | ⏳ 待启动 |
+| **Task 4** | React ERP 指挥台前端 (`:5173`) | React 19 + Vite 6 + TypeScript + Tailwind CSS v4 + 零依赖 XSS 安全 Markdown 渲染（严格对齐 Figma 3 个真 Tab 原型） | ✅ 已完成并全栈联调 |
+| **Task 5A** | 40 条自动化评测集（Eval） | 15 条 RAG + 15 条 SQL + 10 条安全对抗用例，真实调用检索器/AST/MySQL `cb_readonly`/DeepSeek 探针 | ✅ 已完成（`36/40` · 安全 `100.0%` · SQL `93.3%` · RAG@3 `80.0%`） |
+| **Task 5B** | 腾讯云 2C4G 云端部署包 | 复用 `cost-cloud_default` / Caddy 2 部署包（`compose.cloud.yaml` + `Caddyfile.snippet`） | ⏸️ 暂缓（本地演示优先，按需再启动） |
 
 ---
 
@@ -78,6 +79,22 @@ uv run uvicorn copilot_ai.interfaces.api:app --host 127.0.0.1 --port 18096
 # 健康检查：curl http://127.0.0.1:18096/health
 ```
 
+### 4. 启动 React Web 指挥台前端（`:5173`，需 Node.js 20+）
+
+```bash
+cd web
+npm install
+npm run dev
+# 访问：http://127.0.0.1:5173
+```
+
+### 5. 运行 40 条自动化评测集（可选）
+
+```bash
+uv run --project services/ai-engine python eval/run_eval.py
+# 输出：eval/latest_report.json（供前端 Tab 3 自动展示）与 docs/eval-report.md
+```
+
 ---
 
 ## 五、正式项目文档与语料索引
@@ -85,6 +102,8 @@ uv run uvicorn copilot_ai.interfaces.api:app --host 127.0.0.1 --port 18096
 - [系统设计文档（Spec）](docs/superpowers/specs/2026-12-19-crossborder-fulfill-copilot-design.md)
 - [分阶段实施计划（Implementation Plan）](docs/superpowers/plans/2026-12-19-crossborder-fulfill-copilot-implementation.md)
 - [传统三层 vs DDD 四层架构对比指南](docs/architecture-three-layer-vs-ddd.md)
+- [40 条自动化评测报告（Eval Report）](docs/eval-report.md)
+- [本地演示与验证指南](docs/demo-and-verification-guide.md)
 - [RAG 跨境政策与内部 SOP 知识库（8 份）](knowledge/policies/)
 
 > **安全红线**：严禁将包含真实 API Key、数据库或 SMTP 密码的 `.env` 提交到 Git 仓库（已被 `.gitignore` 全局忽略）。AI 查数始终经 `sqlglot` AST 白名单校验并通过最小权限 `cb_readonly` 账号执行，任何写库操作均需经 LangGraph `interrupt()` 人工审批并携带 `Idempotency-Key` 回调 Java 底座事务落库。

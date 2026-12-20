@@ -1,6 +1,6 @@
 # CrossBorder-Fulfill-Copilot 设计文档（Spec）
 
-- **状态**：待用户确认（确认后方可搭建脚手架、安装依赖与进入开发）
+- **状态**：Task 1–5A 已开发完成并合入 `main`（本地全栈可运行 + 40 条真实 Eval 已落盘）；Task 5B（腾讯云 2C4G 部署）暂缓，优先本地演示与原理消化
 - **项目路径**：`/Users/silent/Developer/personal/crossborder-fulfill-copilot`
 - **产品需求与原型基准**：
   - Notion v1.3：`https://app.notion.com/p/439a36e1ae8a812bbe22e8f5e57e4854?pvs=204`
