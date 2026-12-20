@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.crossborder.copilot.wms.WmsMapper">
+<mapper namespace="com.crossborder.copilot.mapper.WmsMapper">
 
-    <resultMap id="InventorySnapshotResultMap" type="com.crossborder.copilot.wms.WmsDtos$InventorySnapshot">
+    <resultMap id="InventorySnapshotResultMap" type="com.crossborder.copilot.dto.WmsDtos$InventorySnapshot">
         <constructor>
             <idArg column="id" javaType="java.lang.Long"/>
             <arg column="warehouse_id" javaType="java.lang.Long"/>
@@ -28,7 +28,7 @@
         </constructor>
     </resultMap>
 
-    <resultMap id="SkuFinancialProfileResultMap" type="com.crossborder.copilot.wms.WmsDtos$SkuFinancialProfile">
+    <resultMap id="SkuFinancialProfileResultMap" type="com.crossborder.copilot.dto.WmsDtos$SkuFinancialProfile">
         <constructor>
             <arg column="local_sku" javaType="java.lang.String"/>
             <arg column="net_margin_pct" javaType="java.math.BigDecimal"/>
@@ -37,7 +37,7 @@
         </constructor>
     </resultMap>
 
-    <resultMap id="ReplenishmentRecommendationResultMap" type="com.crossborder.copilot.wms.WmsDtos$ReplenishmentRecommendation">
+    <resultMap id="ReplenishmentRecommendationResultMap" type="com.crossborder.copilot.dto.WmsDtos$ReplenishmentRecommendation">
         <constructor>
             <arg column="warehouse_code" javaType="java.lang.String"/>
             <arg column="warehouse_name" javaType="java.lang.String"/>
