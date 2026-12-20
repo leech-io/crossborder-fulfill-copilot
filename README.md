@@ -26,7 +26,75 @@
 
 ---
 
-## 三、双服务 DDD 四层架构
+## 三、总体系统架构与双服务 DDD 四层结构
+
+```mermaid
+flowchart TD
+    UI["Web 履约指挥台（待处理异常工单 / AI自由查询 / SSE实时链路 / HITL审批）"]
+
+    subgraph UPSTREAM["上游多平台仿真接入层（Platform Connector · 策略适配模式）"]
+        MOCK_PLAT["高仿真平台沙盒（Amazon SP-API / 美客多 MX / TikTok Shop）"]
+        CONNECTOR["多平台同步适配器（令牌桶限流 + 429退避 + NextToken续拉 + 异步报表 + ASIN/FNSKU映射）"]
+    end
+
+    subgraph GW["公网接入与网关层（复用服务器现有 Caddy 2）"]
+        CADDY["Caddy 2 HTTPS 反代（flush_interval -1 支持 SSE）+ 公网 IP 限流"]
+        API_PY["FastAPI AI 网关（SSE 流式推送 / Token 预算熔断 / 主备模型故障降级）"]
+    end
+
+    subgraph AI_Layer["Python Multi-Agent 与 MCP 层"]
+        ROUTER["Router Agent（异常归因与意图路由）"]
+        SQL_AGENT["SQL Data Agent（sqlglot AST 只读校验 · 库存与财务联查）"]
+        RAG_AGENT["Logistics RAG Agent（Vector + BM25 + Rerank + 原文溯源）"]
+        ACTION_AGENT["Decision & Action Agent（方案比选 + HITL 人工审批中断）"]
+        MCP["FastMCP Server（Read-Only 工具 / HITL 写工具 / 邮件通知工具）"]
+    end
+
+    subgraph CORE_Layer["供应链核心底座（确定性事务、算账与财务对账）"]
+        OMS["OMS 履约服务（订单状态机 / 幂等改仓 / SKU映射拦截）"]
+        WMS["WMS 库存服务（多仓库存预占释放 / 库龄预警 / 结合毛利的补货算法）"]
+        TMS["TMS 运费试算引擎（UPS / FedEx / USPS 分区与附加费精准计费）"]
+        FIN["FIN 财务对账模块（订单 vs 平台 T+14 Settlement 流水勾稽 / 净毛利体检）"]
+    end
+
+    subgraph DATA_Layer["数据、状态与外部能力（复用现有 MySQL 8.4 + Redis 8.4）"]
+        MYSQL[("MySQL 8.4（OMS/WMS/TMS/FIN 10张业务与 Trace 表 · 读写账号分离）")]
+        REDIS[("Redis 8.4（分布式库存锁 / 幂等键 / 平台限流令牌桶 / HITL 审批断点）")]
+        VEC[("轻量嵌入式向量 + BM25 索引（物流规则 PDF · Embedding/Rerank 走云端 API）")]
+        LLM["主备大模型 API（主模型超时自动降级备用模型）"]
+        MAIL["邮件通知通道（异常升级 & 补货/财务索赔提醒闭环）"]
+    end
+
+    MOCK_PLAT -->|"订单/库存/结算报表"| CONNECTOR
+    CONNECTOR -->|"幂等标准化入库"| OMS
+    CONNECTOR -->|"同步财务结算流水"| FIN
+    CONNECTOR --> REDIS
+    UI -->|"HTTPS / SSE"| CADDY
+    CADDY --> API_PY
+    API_PY --> ROUTER
+    API_PY -.->|"主备路由与降级"| LLM
+    ROUTER --> SQL_AGENT
+    ROUTER --> RAG_AGENT
+    ROUTER --> ACTION_AGENT
+    SQL_AGENT --> MCP
+    ACTION_AGENT --> MCP
+    RAG_AGENT --> VEC
+    ACTION_AGENT --> REDIS
+    MCP -->|"只读 SQL（AST 校验 + SELECT 账号）"| MYSQL
+    MCP -->|"内部 REST API"| OMS
+    MCP --> WMS
+    MCP --> TMS
+    MCP --> FIN
+    MCP -.->|"通知闭环"| MAIL
+    OMS --> REDIS
+    WMS --> REDIS
+    OMS --> MYSQL
+    WMS --> MYSQL
+    TMS --> MYSQL
+    FIN --> MYSQL
+```
+
+### 双服务 DDD 四层结构
 
 仓库内 `services/java-core` 与 `services/ai-engine` 采用 100% 对称的 DDD 四层结构，详细对比与设计取舍见 [传统三层 vs DDD 四层架构对比指南](docs/architecture-three-layer-vs-ddd.md)：
 
