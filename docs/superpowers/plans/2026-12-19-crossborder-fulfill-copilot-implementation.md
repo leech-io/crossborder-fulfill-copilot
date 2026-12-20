@@ -108,15 +108,26 @@
 
 ---
 
-### Task 5：40 条自动化评测集（Eval）、文档收尾与云端部署包准备
+### Task 5A：40 条自动化评测集（Eval）与真实指标报告
+- **独立分支**：`feat/eval-suite`
 - **Files**：
   - `eval/dataset_40.json`（15 条 OMS/Platform/TMS 用例 + 15 条 WMS/补货/财务对账 SQL 用例 + 10 条安全对抗与幻觉边界用例）
-  - `eval/run_eval.py`（真实模型自动化评测脚本，输出 `eval/latest_report.json` 与 `docs/eval-report.md`）
+  - `eval/run_eval.py`（基于本地真实 MySQL/Redis/Java Core + 真实大模型跑全量评测，输出 `eval/latest_report.json` 与 `docs/eval-report.md`，前端 Tab 3 自动读取展示）
+- **Steps**：
+  - [ ] 编写 40 条覆盖三大业务域与安全红线的标准评测用例。
+  - [ ] 执行 `eval/run_eval.py`，记录真实 AST 拦截率、SQL 执行成功率、RAG Recall@3、P95 延迟与单次 Token 成本（实事求是，不造假）。
+  - [ ] 验证前端 Tab 3 自动渲染真实 `eval/latest_report.json` 明细与 KPI，经用户 Review 后再合并。
+
+---
+
+### Task 5B：腾讯云 2C4G 部署包、README 收尾与上线准备
+- **独立分支**：`feat/cloud-deploy`
+- **Files**：
   - `deploy/compose.cloud.yaml`（复用 `cost-cloud_default`，3 个带 `mem_limit` 容器：`copilot-java-core` 512m、`copilot-ai-engine` 512m、`copilot-web` 64m）
   - `deploy/Caddyfile.snippet`（含 `flush_interval -1` SSE 透传与安全响应头）
-  - `README.md`（架构图、本地启动、评测真实指标、2 分钟面试演示指引）
+  - `README.md`（回填真实 40 条 Eval 指标、架构图与部署说明）
   - `docs/implementation-log.md`
 - **Steps**：
-  - [ ] 跑全量 40 条 Eval 评测集，记录真实 AST 拦截率、SQL 成功率、RAG Recall@3、P95 延迟与单次 Token 成本（实事求是，不造假）。
-  - [ ] 完成一次全面代码与安全审查（检查密钥零泄露、容器内存限制、只读权限、异常兜底）和一次最终全套验证（`mvn test` + `uv run pytest` + `npm run build` + Docker Compose 校验）。
+  - [ ] 编写并校验 `deploy/compose.cloud.yaml` 与 `deploy/Caddyfile.snippet`。
+  - [ ] 完成一次全面代码与安全审查（检查密钥零泄露、容器内存限制、只读权限、异常兜底）和一次最终全套回归（`mvn test` + `uv run pytest` + `npm run build`）。
   - [ ] 汇报完整验证结果；**待你明确授权后**，再执行 Git 推送与腾讯云 2C4G 部署上线。
