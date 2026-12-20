@@ -11,8 +11,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Instant;
 import javax.sql.DataSource;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.support.EncodedResource;
@@ -22,10 +21,9 @@ import org.springframework.stereotype.Service;
 /**
  * DDD 应用层实现 · 演示沙盒种子数据一键重置服务。
  */
+@Slf4j
 @Service
 public class SandboxResetAppServiceImpl implements SandboxResetAppService {
-
-    private static final Logger log = LoggerFactory.getLogger(SandboxResetAppServiceImpl.class);
 
     private final DataSource dataSource;
     private final String seedSqlPath;

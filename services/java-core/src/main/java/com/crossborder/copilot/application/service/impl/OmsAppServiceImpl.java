@@ -12,24 +12,20 @@ import com.crossborder.copilot.interfaces.dto.OmsDtos.ResolveMappingResponse;
 import com.crossborder.copilot.interfaces.dto.OmsDtos.WarehouseStockView;
 import java.math.BigDecimal;
 import java.util.List;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * DDD 应用层实现 · OMS 工单查询与未映射 SKU 释放编排。
  */
+@Slf4j
 @Service
+@RequiredArgsConstructor
 public class OmsAppServiceImpl implements OmsAppService {
 
-    private static final Logger log = LoggerFactory.getLogger(OmsAppServiceImpl.class);
-
     private final OmsOrderRepository omsOrderRepository;
-
-    public OmsAppServiceImpl(OmsOrderRepository omsOrderRepository) {
-        this.omsOrderRepository = omsOrderRepository;
-    }
 
     @Override
     @Transactional(readOnly = true)

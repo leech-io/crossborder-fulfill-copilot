@@ -16,26 +16,21 @@ import java.math.RoundingMode;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * DDD 应用层实现 · 订单改派事务编排（协调幂等校验 + 聚合根不变式 + 排序分布式锁 + 乐观锁落库）。
  */
+@Slf4j
 @Service
+@RequiredArgsConstructor
 public class OmsRerouteAppServiceImpl implements OmsRerouteAppService {
-
-    private static final Logger log = LoggerFactory.getLogger(OmsRerouteAppServiceImpl.class);
 
     private final OmsOrderRepository omsOrderRepository;
     private final DistributedLockPort lockPort;
-
-    public OmsRerouteAppServiceImpl(OmsOrderRepository omsOrderRepository, DistributedLockPort lockPort) {
-        this.omsOrderRepository = omsOrderRepository;
-        this.lockPort = lockPort;
-    }
 
     @Override
     @Transactional

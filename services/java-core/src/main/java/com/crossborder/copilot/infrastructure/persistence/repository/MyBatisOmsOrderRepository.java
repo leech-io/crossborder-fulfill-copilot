@@ -10,19 +10,17 @@ import com.crossborder.copilot.interfaces.dto.OmsDtos.WarehouseStockView;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 /**
  * DDD 基础设施层 · 基于 MyBatis-Plus 3.5.9 的 OMS 订单仓储实现。
  */
 @Repository
+@RequiredArgsConstructor
 public class MyBatisOmsOrderRepository implements OmsOrderRepository {
 
     private final OmsMapper omsMapper;
-
-    public MyBatisOmsOrderRepository(OmsMapper omsMapper) {
-        this.omsMapper = omsMapper;
-    }
 
     @Override
     public List<ExceptionTicketDto> findTickets(String platformFilter) {

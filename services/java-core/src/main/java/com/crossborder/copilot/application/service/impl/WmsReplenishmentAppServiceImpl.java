@@ -11,28 +11,21 @@ import com.crossborder.copilot.interfaces.dto.WmsDtos.ReplenishmentCalculationRe
 import com.crossborder.copilot.interfaces.dto.WmsDtos.ReplenishmentRecommendation;
 import java.math.BigDecimal;
 import java.util.List;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * DDD 应用层实现 · WMS 库存风险雷达与补货计算编排（核心公式委托给纯领域服务 ReplenishmentDomainService）。
  */
+@Slf4j
 @Service
+@RequiredArgsConstructor
 public class WmsReplenishmentAppServiceImpl implements WmsReplenishmentAppService {
-
-    private static final Logger log = LoggerFactory.getLogger(WmsReplenishmentAppServiceImpl.class);
 
     private final WmsInventoryRepository wmsInventoryRepository;
     private final ReplenishmentDomainService replenishmentDomainService;
-
-    public WmsReplenishmentAppServiceImpl(
-            WmsInventoryRepository wmsInventoryRepository,
-            ReplenishmentDomainService replenishmentDomainService) {
-        this.wmsInventoryRepository = wmsInventoryRepository;
-        this.replenishmentDomainService = replenishmentDomainService;
-    }
 
     @Override
     @Transactional(readOnly = true)

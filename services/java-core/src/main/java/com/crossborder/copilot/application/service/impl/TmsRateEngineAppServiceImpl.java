@@ -10,28 +10,21 @@ import com.crossborder.copilot.interfaces.dto.TmsDtos.SplitVsConsolidateRequest;
 import com.crossborder.copilot.interfaces.dto.TmsDtos.SplitVsConsolidateResponse;
 import java.math.BigDecimal;
 import java.util.List;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * DDD 应用层实现 · TMS 尾程比价编排（费率加载走 TmsRateRepository，算账决策走 FreightPricingDomainService）。
  */
+@Slf4j
 @Service
+@RequiredArgsConstructor
 public class TmsRateEngineAppServiceImpl implements TmsRateEngineAppService {
-
-    private static final Logger log = LoggerFactory.getLogger(TmsRateEngineAppServiceImpl.class);
 
     private final TmsRateRepository tmsRateRepository;
     private final FreightPricingDomainService freightPricingDomainService;
-
-    public TmsRateEngineAppServiceImpl(
-            TmsRateRepository tmsRateRepository,
-            FreightPricingDomainService freightPricingDomainService) {
-        this.tmsRateRepository = tmsRateRepository;
-        this.freightPricingDomainService = freightPricingDomainService;
-    }
 
     @Override
     @Transactional(readOnly = true)

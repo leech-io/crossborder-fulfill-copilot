@@ -6,6 +6,7 @@ import com.crossborder.copilot.interfaces.dto.TmsDtos.RateCompareResponse;
 import com.crossborder.copilot.interfaces.dto.TmsDtos.SplitVsConsolidateRequest;
 import com.crossborder.copilot.interfaces.dto.TmsDtos.SplitVsConsolidateResponse;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -14,13 +15,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/internal/tms/rates")
+@RequiredArgsConstructor
 public class TmsInternalController {
 
     private final TmsRateEngineAppService tmsRateEngineAppService;
-
-    public TmsInternalController(TmsRateEngineAppService tmsRateEngineAppService) {
-        this.tmsRateEngineAppService = tmsRateEngineAppService;
-    }
 
     @PostMapping("/compare")
     public ResponseEntity<RateCompareResponse> compareChannels(@Valid @RequestBody RateCompareRequest request) {

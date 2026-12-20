@@ -3,8 +3,7 @@ package com.crossborder.copilot.interfaces.rest;
 import com.crossborder.copilot.common.ApiError;
 import com.crossborder.copilot.common.DomainException;
 import java.util.stream.Collectors;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -14,10 +13,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 /**
  * DDD 接口适配层 · 全局 REST 异常翻译器（将领域异常映射为标准 HTTP 响应）。
  */
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-
-    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(DomainException.class)
     public ResponseEntity<ApiError> handleDomain(DomainException ex) {
