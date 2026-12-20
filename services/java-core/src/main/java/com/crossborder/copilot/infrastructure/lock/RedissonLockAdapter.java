@@ -7,20 +7,19 @@ import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
+import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
  * DDD 基础设施层 · Redisson 排序分布式锁适配器（实现 domain.repository.DistributedLockPort）。
  */
+@Slf4j
 @Component
 public class RedissonLockAdapter implements DistributedLockPort {
 
-    private static final Logger log = LoggerFactory.getLogger(RedissonLockAdapter.class);
     private static final long WAIT_SECONDS = 5L;
     private static final long LEASE_SECONDS = 15L;
 

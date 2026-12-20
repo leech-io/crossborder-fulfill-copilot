@@ -12,31 +12,22 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
  * DDD 应用层实现 · 多平台上游订单/结算同步编排（防乱序/覆盖率计算委托给 UpstreamOrderGuardDomainService）。
  */
+@Slf4j
 @Service
+@RequiredArgsConstructor
 public class PlatformConnectorAppServiceImpl implements PlatformConnectorAppService {
-
-    private static final Logger log = LoggerFactory.getLogger(PlatformConnectorAppServiceImpl.class);
 
     private final List<PlatformSyncAdapter> adapters;
     private final OmsOrderRepository omsOrderRepository;
     private final UpstreamOrderGuardDomainService upstreamOrderGuardDomainService;
     private final AtomicReference<MultiPlatformSyncResponse> lastSyncSnapshot = new AtomicReference<>();
-
-    public PlatformConnectorAppServiceImpl(
-            List<PlatformSyncAdapter> adapters,
-            OmsOrderRepository omsOrderRepository,
-            UpstreamOrderGuardDomainService upstreamOrderGuardDomainService) {
-        this.adapters = adapters;
-        this.omsOrderRepository = omsOrderRepository;
-        this.upstreamOrderGuardDomainService = upstreamOrderGuardDomainService;
-    }
 
     @Override
     public MultiPlatformSyncResponse triggerSync(boolean simulateRateLimit) {

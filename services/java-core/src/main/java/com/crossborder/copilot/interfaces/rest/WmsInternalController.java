@@ -5,6 +5,7 @@ import com.crossborder.copilot.interfaces.dto.WmsDtos.InventoryRadarResponse;
 import com.crossborder.copilot.interfaces.dto.WmsDtos.ReplenishmentCalculationRequest;
 import com.crossborder.copilot.interfaces.dto.WmsDtos.ReplenishmentRecommendation;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,13 +15,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/internal/wms")
+@RequiredArgsConstructor
 public class WmsInternalController {
 
     private final WmsReplenishmentAppService wmsReplenishmentAppService;
-
-    public WmsInternalController(WmsReplenishmentAppService wmsReplenishmentAppService) {
-        this.wmsReplenishmentAppService = wmsReplenishmentAppService;
-    }
 
     @GetMapping("/inventory/radar")
     public ResponseEntity<InventoryRadarResponse> getInventoryRadar() {

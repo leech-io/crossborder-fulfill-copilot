@@ -10,6 +10,7 @@ import com.crossborder.copilot.interfaces.dto.OmsDtos.ResolveMappingRequest;
 import com.crossborder.copilot.interfaces.dto.OmsDtos.ResolveMappingResponse;
 import jakarta.validation.Valid;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,15 +22,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/internal/oms")
+@RequiredArgsConstructor
 public class OmsInternalController {
 
     private final OmsAppService omsAppService;
     private final OmsRerouteAppService omsRerouteAppService;
-
-    public OmsInternalController(OmsAppService omsAppService, OmsRerouteAppService omsRerouteAppService) {
-        this.omsAppService = omsAppService;
-        this.omsRerouteAppService = omsRerouteAppService;
-    }
 
     @GetMapping("/tickets")
     public ResponseEntity<List<ExceptionTicketDto>> listTickets(

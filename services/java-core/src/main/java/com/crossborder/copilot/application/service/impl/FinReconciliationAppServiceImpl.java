@@ -8,6 +8,7 @@ import com.crossborder.copilot.interfaces.dto.FinDtos.VarianceClaimItem;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,13 +16,10 @@ import org.springframework.transaction.annotation.Transactional;
  * DDD 应用层实现 · FIN T+14 财务结算账实对账编排（可申诉口径与索赔动作内聚在 SettlementVariance 领域实体中）。
  */
 @Service
+@RequiredArgsConstructor
 public class FinReconciliationAppServiceImpl implements FinReconciliationAppService {
 
     private final FinSettlementRepository finSettlementRepository;
-
-    public FinReconciliationAppServiceImpl(FinSettlementRepository finSettlementRepository) {
-        this.finSettlementRepository = finSettlementRepository;
-    }
 
     @Override
     @Transactional(readOnly = true)

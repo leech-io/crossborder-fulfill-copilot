@@ -7,18 +7,16 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class MercadoLibreAdapter implements PlatformSyncAdapter {
 
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss");
 
     private final OmsOrderRepository omsOrderRepository;
-
-    public MercadoLibreAdapter(OmsOrderRepository omsOrderRepository) {
-        this.omsOrderRepository = omsOrderRepository;
-    }
 
     @Override
     public String platformName() {

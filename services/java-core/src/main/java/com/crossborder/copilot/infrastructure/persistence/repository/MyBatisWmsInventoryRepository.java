@@ -7,19 +7,17 @@ import com.crossborder.copilot.infrastructure.persistence.mapper.WmsMapper;
 import com.crossborder.copilot.interfaces.dto.WmsDtos.ReplenishmentRecommendation;
 import java.util.List;
 import java.util.Optional;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 /**
  * DDD 基础设施层 · 基于 MyBatis-Plus 3.5.9 的 WMS 库存仓储实现（将查询结果装配为充血领域对象）。
  */
 @Repository
+@RequiredArgsConstructor
 public class MyBatisWmsInventoryRepository implements WmsInventoryRepository {
 
     private final WmsMapper wmsMapper;
-
-    public MyBatisWmsInventoryRepository(WmsMapper wmsMapper) {
-        this.wmsMapper = wmsMapper;
-    }
 
     @Override
     public Optional<InventoryItem> findInventoryItem(String warehouseCode, String localSku) {

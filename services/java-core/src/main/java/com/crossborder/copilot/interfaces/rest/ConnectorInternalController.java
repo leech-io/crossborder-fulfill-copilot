@@ -2,6 +2,7 @@ package com.crossborder.copilot.interfaces.rest;
 
 import com.crossborder.copilot.application.service.PlatformConnectorAppService;
 import com.crossborder.copilot.interfaces.dto.ConnectorDtos.MultiPlatformSyncResponse;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -11,13 +12,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/internal/connector")
+@RequiredArgsConstructor
 public class ConnectorInternalController {
 
     private final PlatformConnectorAppService connectorAppService;
-
-    public ConnectorInternalController(PlatformConnectorAppService connectorAppService) {
-        this.connectorAppService = connectorAppService;
-    }
 
     @PostMapping("/sync/trigger")
     public ResponseEntity<MultiPlatformSyncResponse> triggerSync(
