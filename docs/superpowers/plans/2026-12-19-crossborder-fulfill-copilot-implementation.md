@@ -58,18 +58,29 @@
 
 ---
 
-### Task 3：Python 3.12 AI 编排引擎（LangGraph + Redis Checkpointer + Hybrid RAG + FastMCP + 工程兜底）
+### Task 3：Python 3.12 AI 编排引擎（DDD 四层架构 + LangGraph + Redis Checkpointer + Hybrid RAG + FastMCP + 工程兜底）
 - **Files**：
-  - `services/ai-engine/pyproject.toml`、`uv.lock`、`Dockerfile`
-  - `services/ai-engine/src/copilot_ai/`：
-    - `config.py`（环境变量加载 + 密钥脱敏）
-    - `llm_router.py`（Primary → Fallback 主备模型超时/429 自动降级 + Token 计费 + 每日 USD 预算熔断）
-    - `sql_guard.py`（`sqlglot` AST 只读白名单校验 + `LIMIT <= 100` + `5s` 超时）
-    - `rag/`（`indexer.py`, `retriever.py` — 云端 Embedding API + 本地轻量向量索引 + `rank_bm25` + RRF/云端 Rerank API + 原文 `[文件 · 页码/条款]` 强溯源）
-    - `mcp_server.py`（FastMCP 标准工具注册：6 个 Read-Only 工具 + `submit_order_reroute` Write-HITL 门禁工具 + `send_ops_notification_email` 通知闭环工具）
-    - `checkpointer.py`（Redis 持久化 LangGraph Checkpointer）
-    - `graph.py`（LangGraph `StateGraph`：`Router -> SQL / RAG / Action -> HITL interrupt() -> Write Executor`，全节点写 `ai_agent_trace`）
-    - `api.py`（FastAPI 网关：SSE `/api/v1/agent/stream`、`/api/v1/agent/approve`、`/api/v1/dashboard/overview`、`/api/v1/sandbox/reset` + Redis 单 IP 限流）
+  - `services/ai-engine/pyproject.toml`、`uv.lock`、`Dockerfile`、`.env.example`
+  - `services/ai-engine/src/copilot_ai/`（严格遵循 DDD 四层与依赖倒置）：
+    - `domain/`（领域核心层，零外部框架依赖）：
+      - `model.py`（值对象：`ValidatedSql`、`PolicyCitation`、`TokenUsage`、`ApprovalDecision`；聚合根：`AgentSession` 状态流转与轨迹）
+      - `policies.py`（领域服务：`SqlSafetyPolicy` `sqlglot` AST 只读白名单 + `LIMIT <= 100`、`BudgetCircuitBreaker` 每日 USD 预算熔断、`ToolPermissionPolicy` 读写分权与 HITL 门禁、`HybridRanker` RRF 融合算法）
+      - `ports.py`（端口 `Protocol` 接口：`LlmGatewayPort`、`EmbeddingPort`、`SupplyChainCorePort`、`ReadOnlySqlPort`、`TraceRepositoryPort`、`CheckpointerPort`）
+    - `infrastructure/`（基础设施层，实现 `domain/ports.py`）：
+      - `config.py`（环境变量加载 + 密钥脱敏，默认适配 DeepSeek 主模型 + OpenAI 兼容备用/Embedding）
+      - `llm_router.py`（Primary → Fallback 主备模型超时/429 自动降级 + Token 计费 + 预算熔断协同）
+      - `java_core_acl.py`（防腐层 ACL：调用 Java Core `/internal/*` REST 接口）
+      - `mysql_readonly_executor.py`（`cb_readonly` 只读账号执行 `ValidatedSql` + 5s 超时）
+      - `trace_repository.py`（全节点落库 `ai_agent_trace`）
+      - `redis_checkpointer.py`（真实 Redis 持久化 LangGraph `BaseCheckpointSaver` + 单 IP 限流）
+      - `rag/`（`indexer.py`, `retriever.py` — 解析 `knowledge/policies/` 8 份政策按 `[Pxx §x.x]` 切片 + 云端 Embedding API + `rank_bm25` + RRF/云端 Rerank API + 原文 `[文件 · 页码/条款]` 强溯源）
+    - `application/`（应用编排层）：
+      - `agent_orchestrator.py`（LangGraph `StateGraph`：`Router -> SQL / RAG / Action -> HITL interrupt() -> Write Executor`，全节点写 `ai_agent_trace`）
+      - `copilot_app_service.py`（应用服务：流式诊断、HITL 审批恢复、看板聚合、沙盒重置）
+    - `interfaces/`（接口适配层）：
+      - `schemas.py`（FastAPI 请求/响应 DTO）
+      - `mcp_server.py`（FastMCP 标准工具注册：6 个 Read-Only 工具 + `submit_order_reroute` Write-HITL 门禁工具 + `send_ops_notification_email` 通知闭环工具）
+      - `api.py`（FastAPI 网关：SSE `/api/v1/agent/stream`、`/api/v1/agent/approve`、`/api/v1/dashboard/overview`、`/api/v1/sandbox/reset` + Redis 单 IP 限流）
   - `services/ai-engine/tests/`（`test_sql_guard.py`, `test_rag.py`, `test_llm_fallback.py`, `test_hitl_redis.py`, `test_mcp_permissions.py`, `test_api_sse.py`）
 - **Steps**：
   - [ ] 先写失败测试：10 类恶意 SQL/注入 100% 在 AST 拦截且不触发 DB 执行；主模型模拟 429/超时无缝切备用模型；HITL 中断后新建 Graph 实例仍可从 Redis Checkpointer 恢复审批；RAG 精准返回 `UPS_2026_US_Surcharge_Guide.md P14 §3.2` 引用出处；每日预算超限触发熔断。
