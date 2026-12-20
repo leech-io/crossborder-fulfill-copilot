@@ -12,15 +12,15 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class FinReconciliationService {
 
-    private final FinRepository finRepository;
+    private final FinMapper finMapper;
 
-    public FinReconciliationService(FinRepository finRepository) {
-        this.finRepository = finRepository;
+    public FinReconciliationService(FinMapper finMapper) {
+        this.finMapper = finMapper;
     }
 
     @Transactional(readOnly = true)
     public ReconciliationSummaryResponse getReconciliationSummary() {
-        List<SettlementEntry> openEntries = finRepository.findOpenVariances();
+        List<SettlementEntry> openEntries = finMapper.findOpenVariances();
 
         BigDecimal totalVariance = openEntries.stream()
                 .map(SettlementEntry::varianceUsd)

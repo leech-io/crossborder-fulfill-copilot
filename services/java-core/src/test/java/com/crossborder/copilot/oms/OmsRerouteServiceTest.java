@@ -34,7 +34,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class OmsRerouteServiceTest {
 
     @Mock
-    private OmsRepository omsRepository;
+    private OmsMapper omsMapper;
 
     @Mock
     private DistributedLockManager lockManager;
@@ -53,9 +53,9 @@ class OmsRerouteServiceTest {
                 "US", "99701", "US_REMOTE_AK", 1L, "US_WEST_LA", "FEDEX_HOME",
                 new BigDecimal("42.20"), new BigDecimal("299.00"), "ALLOCATED", null, 1);
 
-        when(omsRepository.findTicketByIdempotencyKey("key-tts-001")).thenReturn(Optional.of(executedTicket));
-        when(omsRepository.findOrderByNo("TTS-88312")).thenReturn(Optional.of(order));
-        when(omsRepository.findItemsByOrderId(2L)).thenReturn(List.of());
+        when(omsMapper.findTicketByIdempotencyKey("key-tts-001")).thenReturn(Optional.of(executedTicket));
+        when(omsMapper.findOrderByNo("TTS-88312")).thenReturn(Optional.of(order));
+        when(omsMapper.findItemsByOrderId(2L)).thenReturn(List.of());
 
         RerouteOrderResponse response = service.rerouteOrder("TTS-88312", new RerouteOrderRequest(
                 "US_WEST_LA", "FEDEX_HOME", new BigDecimal("42.20"),
@@ -64,7 +64,7 @@ class OmsRerouteServiceTest {
         assertThat(response.idempotentReplay()).isTrue();
         assertThat(response.newCarrierCode()).isEqualTo("FEDEX_HOME");
         verify(lockManager, never()).executeWithOrderedLocks(anyCollection(), any());
-        verify(omsRepository, never()).reserveInventory(any(), any(), any(Integer.class));
+        verify(omsMapper, never()).reserveInventory(any(), any(), any(Integer.class));
     }
 
     @Test
@@ -78,18 +78,18 @@ class OmsRerouteServiceTest {
                 new OrderItemDto(1L, "CHAIR-GAME-V2", "AMZ-GAME-V2", 1, new BigDecimal("14"), new BigDecimal("78"), new BigDecimal("65"), new BigDecimal("36"), new BigDecimal("200"), new BigDecimal("78")),
                 new OrderItemDto(2L, "CHAIR-ERG-09", "AMZ-ERG-09", 1, new BigDecimal("11"), new BigDecimal("72"), new BigDecimal("62"), new BigDecimal("34"), new BigDecimal("189"), new BigDecimal("72")));
 
-        when(omsRepository.findTicketByIdempotencyKey("key-amz-001")).thenReturn(Optional.empty());
-        when(omsRepository.findOrderByNo("AMZ-90421")).thenReturn(Optional.of(order));
-        when(omsRepository.findWarehouseIdByCode("US_EAST_NJ")).thenReturn(Optional.of(2L));
-        when(omsRepository.findItemsByOrderId(1L)).thenReturn(items);
+        when(omsMapper.findTicketByIdempotencyKey("key-amz-001")).thenReturn(Optional.empty());
+        when(omsMapper.findOrderByNo("AMZ-90421")).thenReturn(Optional.of(order));
+        when(omsMapper.findWarehouseIdByCode("US_EAST_NJ")).thenReturn(Optional.of(2L));
+        when(omsMapper.findItemsByOrderId(1L)).thenReturn(items);
         when(lockManager.executeWithOrderedLocks(anyCollection(), any())).thenAnswer(invocation -> {
             Supplier<?> action = invocation.getArgument(1);
             return action.get();
         });
-        when(omsRepository.reserveInventory(2L, "CHAIR-ERG-09", 1)).thenReturn(1);
-        when(omsRepository.reserveInventory(2L, "CHAIR-GAME-V2", 1)).thenReturn(1);
-        when(omsRepository.updateOrderRerouteOptimistic(1L, 0, 2L, "UPS_GROUND", new BigDecimal("31.50"))).thenReturn(1);
-        when(omsRepository.findWarehouseStocksBySkus(any())).thenReturn(List.of(
+        when(omsMapper.reserveInventory(2L, "CHAIR-ERG-09", 1)).thenReturn(1);
+        when(omsMapper.reserveInventory(2L, "CHAIR-GAME-V2", 1)).thenReturn(1);
+        when(omsMapper.updateOrderRerouteOptimistic(1L, 0, 2L, "UPS_GROUND", new BigDecimal("31.50"))).thenReturn(1);
+        when(omsMapper.findWarehouseStocksBySkus(any())).thenReturn(List.of(
                 new WarehouseStockView(2L, "US_EAST_NJ", "美东新泽西仓", "CHAIR-GAME-V2", 34, 4, 60, 42)));
 
         RerouteOrderResponse response = service.rerouteOrder("AMZ-90421", new RerouteOrderRequest(
@@ -104,7 +104,7 @@ class OmsRerouteServiceTest {
         assertThat(response.idempotentReplay()).isFalse();
         assertThat(response.newStatus()).isEqualTo("ALLOCATED");
         assertThat(response.savedUsd()).isEqualByComparingTo("14.80");
-        verify(omsRepository).markTicketExecuted("AMZ-90421", "key-amz-001", "ops-lead", new BigDecimal("14.80"));
+        verify(omsMapper).markTicketExecuted("AMZ-90421", "key-amz-001", "ops-lead", new BigDecimal("14.80"));
     }
 
     @Test
@@ -116,16 +116,16 @@ class OmsRerouteServiceTest {
         List<OrderItemDto> items = List.of(
                 new OrderItemDto(3L, "HOME-DESK-140", "TTS-140", 1, new BigDecimal("18.5"), new BigDecimal("128"), new BigDecimal("62"), new BigDecimal("18"), new BigDecimal("299"), new BigDecimal("118")));
 
-        when(omsRepository.findTicketByIdempotencyKey("key-tts-conflict")).thenReturn(Optional.empty());
-        when(omsRepository.findOrderByNo("TTS-88312")).thenReturn(Optional.of(order));
-        when(omsRepository.findWarehouseIdByCode("US_WEST_LA")).thenReturn(Optional.of(1L));
-        when(omsRepository.findItemsByOrderId(2L)).thenReturn(items);
+        when(omsMapper.findTicketByIdempotencyKey("key-tts-conflict")).thenReturn(Optional.empty());
+        when(omsMapper.findOrderByNo("TTS-88312")).thenReturn(Optional.of(order));
+        when(omsMapper.findWarehouseIdByCode("US_WEST_LA")).thenReturn(Optional.of(1L));
+        when(omsMapper.findItemsByOrderId(2L)).thenReturn(items);
         when(lockManager.executeWithOrderedLocks(anyCollection(), any())).thenAnswer(invocation -> {
             Supplier<?> action = invocation.getArgument(1);
             return action.get();
         });
-        when(omsRepository.reserveInventory(1L, "HOME-DESK-140", 1)).thenReturn(1);
-        when(omsRepository.updateOrderRerouteOptimistic(2L, 0, 1L, "FEDEX_HOME", new BigDecimal("42.20"))).thenReturn(0);
+        when(omsMapper.reserveInventory(1L, "HOME-DESK-140", 1)).thenReturn(1);
+        when(omsMapper.updateOrderRerouteOptimistic(2L, 0, 1L, "FEDEX_HOME", new BigDecimal("42.20"))).thenReturn(0);
 
         assertThatThrownBy(() -> service.rerouteOrder("TTS-88312", new RerouteOrderRequest(
                 "US_WEST_LA", "FEDEX_HOME", new BigDecimal("42.20"),

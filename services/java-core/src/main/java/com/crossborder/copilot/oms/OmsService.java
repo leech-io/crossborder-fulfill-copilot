@@ -21,48 +21,50 @@ public class OmsService {
 
     private static final Logger log = LoggerFactory.getLogger(OmsService.class);
 
-    private final OmsRepository omsRepository;
+    private final OmsMapper omsMapper;
 
-    public OmsService(OmsRepository omsRepository) {
-        this.omsRepository = omsRepository;
+    public OmsService(OmsMapper omsMapper) {
+        this.omsMapper = omsMapper;
     }
 
     @Transactional(readOnly = true)
     public List<ExceptionTicketDto> listTickets(String platformFilter) {
-        return List.copyOf(omsRepository.findTickets(platformFilter));
+        return List.copyOf(omsMapper.findTickets(platformFilter));
     }
 
     @Transactional(readOnly = true)
     public OrderFulfillmentContext getOrderFulfillmentContext(String orderNo) {
-        OrderRecord order = omsRepository.findOrderByNo(orderNo)
+        OrderRecord order = omsMapper.findOrderByNo(orderNo)
                 .orElseThrow(() -> DomainException.notFound("Order not found: " + orderNo));
-        List<OrderItemDto> items = omsRepository.findItemsByOrderId(order.id());
+        List<OrderItemDto> items = omsMapper.findItemsByOrderId(order.id());
         List<String> localSkus = items.stream()
                 .map(OrderItemDto::localSku)
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
-        List<WarehouseStockView> stocks = omsRepository.findWarehouseStocksBySkus(localSkus);
+        List<WarehouseStockView> stocks = localSkus.isEmpty()
+                ? List.of()
+                : omsMapper.findWarehouseStocksBySkus(localSkus);
         return new OrderFulfillmentContext(order, List.copyOf(items), List.copyOf(stocks));
     }
 
     @Transactional
     public ResolveMappingResponse resolveUnmappedSku(ResolveMappingRequest request) {
-        int updated = omsRepository.resolveSkuMapping(
+        int updated = omsMapper.resolveSkuMapping(
                 request.platform(), request.marketplace(), request.platformSku(), request.localSku());
         if (updated == 0) {
             throw DomainException.notFound("Mapping record not found for platformSku=" + request.platformSku());
         }
-        OrderRecord order = omsRepository.findOrderByNo(request.orderNo())
+        OrderRecord order = omsMapper.findOrderByNo(request.orderNo())
                 .orElseThrow(() -> DomainException.notFound("Order not found: " + request.orderNo()));
-        omsRepository.backfillOrderItemLocalSku(order.id(), request.platformSku(), request.localSku());
+        omsMapper.backfillOrderItemLocalSku(order.id(), request.platformSku(), request.localSku());
 
-        int orderUpdated = omsRepository.updateOrderRerouteOptimistic(
+        int orderUpdated = omsMapper.updateOrderRerouteOptimistic(
                 order.id(), order.version(), order.assignedWarehouseId(), order.carrierCode(), order.shippingFeeUsd());
         if (orderUpdated == 0) {
             throw DomainException.conflict("Order concurrently modified during mapping resolution: " + request.orderNo());
         }
-        omsRepository.markTicketExecuted(
+        omsMapper.markTicketExecuted(
                 request.orderNo(), "map-" + request.orderNo() + "-" + request.localSku(),
                 request.approvedBy(), BigDecimal.ZERO);
 

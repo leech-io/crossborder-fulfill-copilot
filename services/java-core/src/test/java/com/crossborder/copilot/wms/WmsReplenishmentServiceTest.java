@@ -19,7 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class WmsReplenishmentServiceTest {
 
     @Mock
-    private WmsRepository wmsRepository;
+    private WmsMapper wmsMapper;
 
     @InjectMocks
     private WmsReplenishmentService service;
@@ -34,8 +34,8 @@ class WmsReplenishmentServiceTest {
         SkuFinancialProfile negativeMargin = new SkuFinancialProfile(
                 "SOFA-PAD-202", new BigDecimal("-8.50"), new BigDecimal("28.00"), new BigDecimal("-3.20"));
 
-        when(wmsRepository.findInventory("US_WEST_LA", "SOFA-PAD-202")).thenReturn(Optional.of(sofaPad));
-        when(wmsRepository.findSkuFinancialProfile("SOFA-PAD-202")).thenReturn(Optional.of(negativeMargin));
+        when(wmsMapper.findInventory("US_WEST_LA", "SOFA-PAD-202")).thenReturn(Optional.of(sofaPad));
+        when(wmsMapper.findSkuFinancialProfile("SOFA-PAD-202")).thenReturn(Optional.of(negativeMargin));
 
         ReplenishmentRecommendation recommendation = service.calculateReplenishment(
                 new ReplenishmentCalculationRequest("US_WEST_LA", "SOFA-PAD-202"));
@@ -57,8 +57,8 @@ class WmsReplenishmentServiceTest {
         SkuFinancialProfile healthyMargin = new SkuFinancialProfile(
                 "CHAIR-ERG-09", new BigDecimal("24.20"), new BigDecimal("4.10"), new BigDecimal("35.00"));
 
-        when(wmsRepository.findInventory("US_WEST_LA", "CHAIR-ERG-09")).thenReturn(Optional.of(chair));
-        when(wmsRepository.findSkuFinancialProfile("CHAIR-ERG-09")).thenReturn(Optional.of(healthyMargin));
+        when(wmsMapper.findInventory("US_WEST_LA", "CHAIR-ERG-09")).thenReturn(Optional.of(chair));
+        when(wmsMapper.findSkuFinancialProfile("CHAIR-ERG-09")).thenReturn(Optional.of(healthyMargin));
 
         ReplenishmentRecommendation recommendation = service.calculateReplenishment(
                 new ReplenishmentCalculationRequest("US_WEST_LA", "CHAIR-ERG-09"));
@@ -80,8 +80,8 @@ class WmsReplenishmentServiceTest {
         SkuFinancialProfile profile = new SkuFinancialProfile(
                 "LAMP-LED-PRO", new BigDecimal("6.40"), new BigDecimal("3.20"), new BigDecimal("2.10"));
 
-        when(wmsRepository.findInventory("US_EAST_NJ", "LAMP-LED-PRO")).thenReturn(Optional.of(lamp));
-        when(wmsRepository.findSkuFinancialProfile("LAMP-LED-PRO")).thenReturn(Optional.of(profile));
+        when(wmsMapper.findInventory("US_EAST_NJ", "LAMP-LED-PRO")).thenReturn(Optional.of(lamp));
+        when(wmsMapper.findSkuFinancialProfile("LAMP-LED-PRO")).thenReturn(Optional.of(profile));
 
         ReplenishmentRecommendation recommendation = service.calculateReplenishment(
                 new ReplenishmentCalculationRequest("US_EAST_NJ", "LAMP-LED-PRO"));

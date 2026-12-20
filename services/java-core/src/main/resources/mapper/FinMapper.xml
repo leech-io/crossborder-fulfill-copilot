@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.crossborder.copilot.fin.FinMapper">
+
+    <resultMap id="SettlementEntryResultMap" type="com.crossborder.copilot.fin.FinDtos$SettlementEntry">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="settlement_id" javaType="java.lang.String"/>
+            <arg column="transaction_id" javaType="java.lang.String"/>
+            <arg column="platform" javaType="java.lang.String"/>
+            <arg column="marketplace" javaType="java.lang.String"/>
+            <arg column="order_no" javaType="java.lang.String"/>
+            <arg column="local_sku" javaType="java.lang.String"/>
+            <arg column="fee_type" javaType="java.lang.String"/>
+            <arg column="currency" javaType="java.lang.String"/>
+            <arg column="amount_original" javaType="java.math.BigDecimal"/>
+            <arg column="fx_rate_to_usd" javaType="java.math.BigDecimal"/>
+            <arg column="amount_usd" javaType="java.math.BigDecimal"/>
+            <arg column="expected_usd" javaType="java.math.BigDecimal"/>
+            <arg column="variance_usd" javaType="java.math.BigDecimal"/>
+            <arg column="reconcile_status" javaType="java.lang.String"/>
+            <arg column="variance_reason" javaType="java.lang.String"/>
+            <arg column="settled_at" javaType="java.time.Instant"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findOpenVariances" resultMap="SettlementEntryResultMap">
+        SELECT id, settlement_id, transaction_id, platform, marketplace, order_no,
+               local_sku, fee_type, currency, amount_original, fx_rate_to_usd,
+               amount_usd, expected_usd, variance_usd, reconcile_status,
+               variance_reason, settled_at
+        FROM fin_platform_settlement
+        WHERE reconcile_status = 'VARIANCE_OPEN'
+        ORDER BY variance_usd ASC
+    </select>
+
+</mapper>

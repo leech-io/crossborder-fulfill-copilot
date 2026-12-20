@@ -22,7 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class TmsRateEngineServiceTest {
 
     @Mock
-    private TmsRepository tmsRepository;
+    private TmsMapper tmsMapper;
 
     @InjectMocks
     private TmsRateEngineService service;
@@ -40,7 +40,7 @@ class TmsRateEngineServiceTest {
                         new BigDecimal("10.000"), new BigDecimal("30.000"), new BigDecimal("41.80"),
                         new BigDecimal("105.00"), new BigDecimal("18.00"), null, BigDecimal.ZERO, 5));
 
-        when(tmsRepository.findRates(eq("US_WEST_LA"), eq("US_REMOTE_AK"), any())).thenReturn(rules);
+        when(tmsMapper.findRates(eq("US_WEST_LA"), eq("US_REMOTE_AK"), any())).thenReturn(rules);
 
         RateCompareRequest request = new RateCompareRequest(
                 "US_WEST_LA", "US_REMOTE_AK", "99701",
@@ -58,15 +58,15 @@ class TmsRateEngineServiceTest {
 
     @Test
     void compareSplitVsConsolidate_shouldRecommendConsolidatedEastWarehouseSaving1480() {
-        when(tmsRepository.findRates("US_WEST_LA", "US_WEST", new BigDecimal("11.000")))
+        when(tmsMapper.findRates("US_WEST_LA", "US_WEST", new BigDecimal("11.000")))
                 .thenReturn(List.of(new CarrierRateRule(4L, "UPS_GROUND", "US_WEST_LA", "US_WEST",
                         BigDecimal.ZERO, new BigDecimal("15.000"), new BigDecimal("16.50"),
                         new BigDecimal("122.00"), new BigDecimal("24.00"), null, BigDecimal.ZERO, 2)));
-        when(tmsRepository.findRates("US_EAST_NJ", "US_WEST", new BigDecimal("14.000")))
+        when(tmsMapper.findRates("US_EAST_NJ", "US_WEST", new BigDecimal("14.000")))
                 .thenReturn(List.of(new CarrierRateRule(5L, "UPS_GROUND", "US_EAST_NJ", "US_WEST",
                         BigDecimal.ZERO, new BigDecimal("15.000"), new BigDecimal("29.80"),
                         new BigDecimal("122.00"), new BigDecimal("24.00"), null, BigDecimal.ZERO, 4)));
-        when(tmsRepository.findRates("US_EAST_NJ", "US_WEST", new BigDecimal("25.000")))
+        when(tmsMapper.findRates("US_EAST_NJ", "US_WEST", new BigDecimal("25.000")))
                 .thenReturn(List.of(new CarrierRateRule(6L, "UPS_GROUND", "US_EAST_NJ", "US_WEST",
                         new BigDecimal("15.001"), new BigDecimal("35.000"), new BigDecimal("31.50"),
                         new BigDecimal("122.00"), new BigDecimal("24.00"), null, BigDecimal.ZERO, 4)));

@@ -1,7 +1,7 @@
 package com.crossborder.copilot.connector;
 
 import com.crossborder.copilot.connector.ConnectorDtos.PlatformSyncResult;
-import com.crossborder.copilot.oms.OmsRepository;
+import com.crossborder.copilot.oms.OmsMapper;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -13,10 +13,10 @@ public class MercadoLibreAdapter implements PlatformSyncAdapter {
 
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss");
 
-    private final OmsRepository omsRepository;
+    private final OmsMapper omsMapper;
 
-    public MercadoLibreAdapter(OmsRepository omsRepository) {
-        this.omsRepository = omsRepository;
+    public MercadoLibreAdapter(OmsMapper omsMapper) {
+        this.omsMapper = omsMapper;
     }
 
     @Override
@@ -28,7 +28,7 @@ public class MercadoLibreAdapter implements PlatformSyncAdapter {
     public PlatformSyncResult syncOrdersAndSettlements(boolean simulateRateLimit) {
         String timestamp = LocalTime.now().format(TIME_FORMATTER);
         List<String> logs = new ArrayList<>();
-        boolean mapped = omsRepository.findLocalSkuMapping("MERCADO_LIBRE", "MX", "ML-MX-8821").isPresent();
+        boolean mapped = omsMapper.findLocalSkuMapping("MERCADO_LIBRE", "MX", "ML-MX-8821").isPresent();
         int unmappedCount = mapped ? 0 : 1;
 
         if (!mapped) {

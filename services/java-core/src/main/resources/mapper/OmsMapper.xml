@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.crossborder.copilot.oms.OmsMapper">
+
+    <resultMap id="ExceptionTicketResultMap" type="com.crossborder.copilot.oms.OmsDtos$ExceptionTicketDto">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="ticket_no" javaType="java.lang.String"/>
+            <arg column="order_no" javaType="java.lang.String"/>
+            <arg column="platform" javaType="java.lang.String"/>
+            <arg column="ticket_type" javaType="java.lang.String"/>
+            <arg column="title" javaType="java.lang.String"/>
+            <arg column="summary" javaType="java.lang.String"/>
+            <arg column="thread_id" javaType="java.lang.String"/>
+            <arg column="diagnosis_summary" javaType="java.lang.String"/>
+            <arg column="recommended_action_json" javaType="java.lang.String"/>
+            <arg column="estimated_saving_usd" javaType="java.math.BigDecimal"/>
+            <arg column="approval_status" javaType="java.lang.String"/>
+            <arg column="idempotency_key" javaType="java.lang.String"/>
+            <arg column="approved_by" javaType="java.lang.String"/>
+            <arg column="resolved_ms" javaType="java.lang.Integer"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="OrderRecordResultMap" type="com.crossborder.copilot.oms.OmsDtos$OrderRecord">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="order_no" javaType="java.lang.String"/>
+            <arg column="platform" javaType="java.lang.String"/>
+            <arg column="marketplace" javaType="java.lang.String"/>
+            <arg column="platform_order_id" javaType="java.lang.String"/>
+            <arg column="platform_updated_at" javaType="java.time.Instant"/>
+            <arg column="dest_country" javaType="java.lang.String"/>
+            <arg column="dest_zip" javaType="java.lang.String"/>
+            <arg column="dest_zone" javaType="java.lang.String"/>
+            <arg column="assigned_warehouse_id" javaType="java.lang.Long"/>
+            <arg column="warehouse_code" javaType="java.lang.String"/>
+            <arg column="carrier_code" javaType="java.lang.String"/>
+            <arg column="shipping_fee_usd" javaType="java.math.BigDecimal"/>
+            <arg column="order_amount_usd" javaType="java.math.BigDecimal"/>
+            <arg column="status" javaType="java.lang.String"/>
+            <arg column="exception_type" javaType="java.lang.String"/>
+            <arg column="version" javaType="_int"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="OrderItemResultMap" type="com.crossborder.copilot.oms.OmsDtos$OrderItemDto">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="local_sku" javaType="java.lang.String"/>
+            <arg column="platform_sku" javaType="java.lang.String"/>
+            <arg column="qty" javaType="_int"/>
+            <arg column="weight_kg" javaType="java.math.BigDecimal"/>
+            <arg column="length_cm" javaType="java.math.BigDecimal"/>
+            <arg column="width_cm" javaType="java.math.BigDecimal"/>
+            <arg column="height_cm" javaType="java.math.BigDecimal"/>
+            <arg column="unit_price_usd" javaType="java.math.BigDecimal"/>
+            <arg column="unit_cost_usd" javaType="java.math.BigDecimal"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="WarehouseStockResultMap" type="com.crossborder.copilot.oms.OmsDtos$WarehouseStockView">
+        <constructor>
+            <arg column="warehouse_id" javaType="java.lang.Long"/>
+            <arg column="warehouse_code" javaType="java.lang.String"/>
+            <arg column="warehouse_name" javaType="java.lang.String"/>
+            <arg column="local_sku" javaType="java.lang.String"/>
+            <arg column="available_qty" javaType="_int"/>
+            <arg column="reserved_qty" javaType="_int"/>
+            <arg column="in_transit_qty" javaType="_int"/>
+            <arg column="age_days" javaType="_int"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="TicketColumns">
+        id, ticket_no, order_no, platform, ticket_type, title, summary,
+        thread_id, diagnosis_summary, recommended_action_json,
+        estimated_saving_usd, approval_status, idempotency_key, approved_by, resolved_ms
+    </sql>
+
+    <select id="findTickets" resultMap="ExceptionTicketResultMap">
+        SELECT <include refid="TicketColumns"/>
+        FROM oms_exception_ticket
+        <where>
+            <if test="platformFilter != null and platformFilter != '' and platformFilter != 'ALL'">
+                platform = UPPER(#{platformFilter})
+            </if>
+        </where>
+        ORDER BY id ASC
+    </select>
+
+    <select id="findTicketByIdempotencyKey" resultMap="ExceptionTicketResultMap">
+        SELECT <include refid="TicketColumns"/>
+        FROM oms_exception_ticket
+        WHERE idempotency_key = #{idempotencyKey}
+    </select>
+
+    <select id="findOrderByNo" resultMap="OrderRecordResultMap">
+        SELECT o.id, o.order_no, o.platform, o.marketplace, o.platform_order_id,
+               o.platform_updated_at, o.dest_country, o.dest_zip, o.dest_zone,
+               o.assigned_warehouse_id, w.warehouse_code, o.carrier_code,
+               o.shipping_fee_usd, o.order_amount_usd, o.status, o.exception_type, o.version
+        FROM oms_order o
+        LEFT JOIN wms_warehouse w ON w.id = o.assigned_warehouse_id
+        WHERE o.order_no = #{orderNo}
+    </select>
+
+    <select id="findItemsByOrderId" resultMap="OrderItemResultMap">
+        SELECT id, local_sku, platform_sku, qty, weight_kg, length_cm, width_cm, height_cm,
+               unit_price_usd, unit_cost_usd
+        FROM oms_order_item
+        WHERE order_id = #{orderId}
+        ORDER BY id ASC
+    </select>
+
+    <select id="findWarehouseStocksBySkus" resultMap="WarehouseStockResultMap">
+        SELECT i.warehouse_id, w.warehouse_code, w.name AS warehouse_name,
+               i.local_sku, i.available_qty, i.reserved_qty, i.in_transit_qty, i.age_days
+        FROM wms_inventory i
+        JOIN wms_warehouse w ON w.id = i.warehouse_id
+        WHERE i.local_sku IN
+        <foreach collection="localSkus" item="sku" open="(" separator="," close=")">
+            #{sku}
+        </foreach>
+        ORDER BY i.local_sku, i.warehouse_id
+    </select>
+
+    <select id="findWarehouseIdByCode" resultType="java.lang.Long">
+        SELECT id
+        FROM wms_warehouse
+        WHERE warehouse_code = #{warehouseCode}
+    </select>
+
+    <update id="reserveInventory">
+        UPDATE wms_inventory
+        SET available_qty = available_qty - #{quantity},
+            reserved_qty = reserved_qty + #{quantity},
+            version = version + 1
+        WHERE warehouse_id = #{warehouseId}
+          AND local_sku = #{localSku}
+          AND available_qty &gt;= #{quantity}
+    </update>
+
+    <update id="updateOrderRerouteOptimistic">
+        UPDATE oms_order
+        SET assigned_warehouse_id = #{targetWarehouseId},
+            carrier_code = #{targetCarrierCode},
+            shipping_fee_usd = #{newShippingFeeUsd},
+            status = 'ALLOCATED',
+            exception_type = NULL,
+            version = version + 1
+        WHERE id = #{orderId}
+          AND version = #{expectedVersion}
+    </update>
+
+    <update id="markTicketExecuted">
+        UPDATE oms_exception_ticket
+        SET approval_status = 'EXECUTED',
+            idempotency_key = #{idempotencyKey},
+            approved_by = #{approvedBy},
+            estimated_saving_usd = #{savedUsd}
+        WHERE ticket_no = #{ticketNo}
+    </update>
+
+    <update id="resolveSkuMapping">
+        UPDATE platform_sku_mapping
+        SET local_sku = #{localSku},
+            mapping_status = 'MAPPED'
+        WHERE platform = UPPER(#{platform})
+          AND marketplace = UPPER(#{marketplace})
+          AND platform_sku = #{platformSku}
+    </update>
+
+    <update id="backfillOrderItemLocalSku">
+        UPDATE oms_order_item
+        SET local_sku = #{localSku}
+        WHERE order_id = #{orderId}
+          AND platform_sku = #{platformSku}
+    </update>
+
+    <select id="findLocalSkuMapping" resultType="java.lang.String">
+        SELECT local_sku
+        FROM platform_sku_mapping
+        WHERE platform = #{platform}
+          AND marketplace = #{marketplace}
+          AND platform_sku = #{platformSku}
+          AND mapping_status = 'MAPPED'
+          AND local_sku IS NOT NULL
+    </select>
+
+    <select id="countTotalMappings" resultType="int">
+        SELECT COUNT(*) FROM platform_sku_mapping
+    </select>
+
+    <select id="countMappedMappings" resultType="int">
+        SELECT COUNT(*) FROM platform_sku_mapping WHERE mapping_status = 'MAPPED'
+    </select>
+
+</mapper>

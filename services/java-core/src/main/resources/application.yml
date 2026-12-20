@@ -32,6 +32,12 @@ copilot:
   sandbox:
     seed-sql-path: ${SANDBOX_SEED_SQL_PATH:../../sql/03_seed_data.sql}
 
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    default-statement-timeout: 5
+
 management:
   endpoints:
     web:

@@ -18,7 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class FinReconciliationServiceTest {
 
     @Mock
-    private FinRepository finRepository;
+    private FinMapper finMapper;
 
     @InjectMocks
     private FinReconciliationService service;
@@ -36,7 +36,7 @@ class FinReconciliationServiceTest {
                         "FX_DIFF", "MXN", new BigDecimal("-564.00"), new BigDecimal("0.050000"), new BigDecimal("-28.20"),
                         BigDecimal.ZERO, new BigDecimal("-28.20"), "VARIANCE_OPEN", "MXN 汇率及 IVA 差异", Instant.now()));
 
-        when(finRepository.findOpenVariances()).thenReturn(entries);
+        when(finMapper.findOpenVariances()).thenReturn(entries);
 
         ReconciliationSummaryResponse response = service.getReconciliationSummary();
 

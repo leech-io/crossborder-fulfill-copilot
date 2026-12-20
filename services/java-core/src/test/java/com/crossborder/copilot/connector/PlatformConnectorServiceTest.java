@@ -6,7 +6,7 @@ import static org.mockito.Mockito.when;
 import com.crossborder.copilot.connector.ConnectorDtos.MultiPlatformSyncResponse;
 import com.crossborder.copilot.connector.ConnectorDtos.PlatformSyncResult;
 import com.crossborder.copilot.connector.ConnectorDtos.UpstreamOrderPayload;
-import com.crossborder.copilot.oms.OmsRepository;
+import com.crossborder.copilot.oms.OmsMapper;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -19,11 +19,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class PlatformConnectorServiceTest {
 
     @Mock
-    private OmsRepository omsRepository;
+    private OmsMapper omsMapper;
 
     @Test
     void shouldApplyUpstreamUpdate_shouldRejectStaleTimestampAndPendingMissingAddress() {
-        PlatformConnectorService service = new PlatformConnectorService(List.of(), omsRepository);
+        PlatformConnectorService service = new PlatformConnectorService(List.of(), omsMapper);
         Instant current = Instant.parse("2026-12-19T10:00:00Z");
 
         UpstreamOrderPayload stale = new UpstreamOrderPayload(
@@ -71,8 +71,9 @@ class PlatformConnectorServiceTest {
             }
         };
 
-        when(omsRepository.calculateMappingCoveragePercent()).thenReturn(94.7);
-        PlatformConnectorService service = new PlatformConnectorService(List.of(amazon, mercadoLibre), omsRepository);
+        when(omsMapper.countTotalMappings()).thenReturn(19);
+        when(omsMapper.countMappedMappings()).thenReturn(18);
+        PlatformConnectorService service = new PlatformConnectorService(List.of(amazon, mercadoLibre), omsMapper);
 
         MultiPlatformSyncResponse response = service.triggerSync(true);
 

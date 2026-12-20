@@ -3,7 +3,7 @@ package com.crossborder.copilot.connector;
 import com.crossborder.copilot.connector.ConnectorDtos.MultiPlatformSyncResponse;
 import com.crossborder.copilot.connector.ConnectorDtos.PlatformSyncResult;
 import com.crossborder.copilot.connector.ConnectorDtos.UpstreamOrderPayload;
-import com.crossborder.copilot.oms.OmsRepository;
+import com.crossborder.copilot.oms.OmsMapper;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -20,12 +20,12 @@ public class PlatformConnectorService {
     private static final Logger log = LoggerFactory.getLogger(PlatformConnectorService.class);
 
     private final List<PlatformSyncAdapter> adapters;
-    private final OmsRepository omsRepository;
+    private final OmsMapper omsMapper;
     private final AtomicReference<MultiPlatformSyncResponse> lastSyncSnapshot = new AtomicReference<>();
 
-    public PlatformConnectorService(List<PlatformSyncAdapter> adapters, OmsRepository omsRepository) {
+    public PlatformConnectorService(List<PlatformSyncAdapter> adapters, OmsMapper omsMapper) {
         this.adapters = adapters;
-        this.omsRepository = omsRepository;
+        this.omsMapper = omsMapper;
     }
 
     public MultiPlatformSyncResponse triggerSync(boolean simulateRateLimit) {
@@ -41,8 +41,7 @@ public class PlatformConnectorService {
         int totalRateLimit429 = results.stream().mapToInt(PlatformSyncResult::rateLimit429Count).sum();
         int totalOrders = results.stream().mapToInt(PlatformSyncResult::ordersSynced).sum();
         int totalUnmapped = results.stream().mapToInt(PlatformSyncResult::unmappedSkuIntercepted).sum();
-        BigDecimal coveragePercent = BigDecimal.valueOf(omsRepository.calculateMappingCoveragePercent())
-                .setScale(1, RoundingMode.HALF_UP);
+        BigDecimal coveragePercent = calculateMappingCoveragePercent();
 
         MultiPlatformSyncResponse response = new MultiPlatformSyncResponse(
                 Instant.now(),
@@ -84,5 +83,16 @@ public class PlatformConnectorService {
             return cached;
         }
         return triggerSync(true);
+    }
+
+    private BigDecimal calculateMappingCoveragePercent() {
+        int totalMappings = omsMapper.countTotalMappings();
+        if (totalMappings == 0) {
+            return new BigDecimal("100.0");
+        }
+        int mappedCount = omsMapper.countMappedMappings();
+        return BigDecimal.valueOf(mappedCount)
+                .multiply(new BigDecimal("100"))
+                .divide(BigDecimal.valueOf(totalMappings), 1, RoundingMode.HALF_UP);
     }
 }

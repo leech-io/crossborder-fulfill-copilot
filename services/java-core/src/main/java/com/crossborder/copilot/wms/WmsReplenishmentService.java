@@ -26,15 +26,15 @@ public class WmsReplenishmentService {
     private static final String RISK_AGED = "AGED";
     private static final String RISK_HEALTHY = "HEALTHY";
 
-    private final WmsRepository wmsRepository;
+    private final WmsMapper wmsMapper;
 
-    public WmsReplenishmentService(WmsRepository wmsRepository) {
-        this.wmsRepository = wmsRepository;
+    public WmsReplenishmentService(WmsMapper wmsMapper) {
+        this.wmsMapper = wmsMapper;
     }
 
     @Transactional(readOnly = true)
     public InventoryRadarResponse getInventoryRadar() {
-        List<ReplenishmentRecommendation> plans = wmsRepository.findReplenishmentPlans();
+        List<ReplenishmentRecommendation> plans = wmsMapper.findReplenishmentPlans();
         int highRiskOutOfStockCount = (int) plans.stream()
                 .filter(plan -> RISK_OUT_OF_STOCK_HIGH.equals(plan.riskLevel()))
                 .count();
@@ -56,11 +56,11 @@ public class WmsReplenishmentService {
 
     @Transactional(readOnly = true)
     public ReplenishmentRecommendation calculateReplenishment(ReplenishmentCalculationRequest request) {
-        InventorySnapshot inventory = wmsRepository.findInventory(request.warehouseCode(), request.localSku())
+        InventorySnapshot inventory = wmsMapper.findInventory(request.warehouseCode(), request.localSku())
                 .orElseThrow(() -> DomainException.notFound(
                         "Inventory not found: warehouse=" + request.warehouseCode() + ", sku=" + request.localSku()));
 
-        SkuFinancialProfile finance = wmsRepository.findSkuFinancialProfile(request.localSku())
+        SkuFinancialProfile finance = wmsMapper.findSkuFinancialProfile(request.localSku())
                 .orElse(new SkuFinancialProfile(
                         request.localSku(),
                         new BigDecimal("15.00"),

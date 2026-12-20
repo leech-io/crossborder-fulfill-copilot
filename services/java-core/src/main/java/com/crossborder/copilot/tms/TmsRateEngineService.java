@@ -21,15 +21,15 @@ public class TmsRateEngineService {
 
     private static final Logger log = LoggerFactory.getLogger(TmsRateEngineService.class);
 
-    private final TmsRepository tmsRepository;
+    private final TmsMapper tmsMapper;
 
-    public TmsRateEngineService(TmsRepository tmsRepository) {
-        this.tmsRepository = tmsRepository;
+    public TmsRateEngineService(TmsMapper tmsMapper) {
+        this.tmsMapper = tmsMapper;
     }
 
     @Transactional(readOnly = true)
     public RateCompareResponse compareChannels(RateCompareRequest request) {
-        List<CarrierRateRule> rules = tmsRepository.findRates(
+        List<CarrierRateRule> rules = tmsMapper.findRates(
                 request.originWarehouseCode(), request.destinationZone(), request.weightKg());
         if (rules.isEmpty()) {
             throw DomainException.notFound(
@@ -122,7 +122,7 @@ public class TmsRateEngineService {
             String destinationZip,
             BigDecimal weightKg,
             BigDecimal longestSideCm) {
-        List<CarrierRateRule> rules = tmsRepository.findRates(originWarehouseCode, destinationZone, weightKg);
+        List<CarrierRateRule> rules = tmsMapper.findRates(originWarehouseCode, destinationZone, weightKg);
         if (rules.isEmpty()) {
             throw DomainException.notFound(
                     "No carrier rate for " + originWarehouseCode + " -> " + destinationZone + " (" + weightKg + "kg)");
