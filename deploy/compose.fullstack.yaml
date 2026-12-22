@@ -1,0 +1,133 @@
+name: crossborder-copilot-local
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: cb-local-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-cb_root_local_pass}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-crossborder_copilot}
+      TZ: UTC
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+    ports:
+      - "127.0.0.1:${MYSQL_PORT:-13306}:3306"
+    volumes:
+      - cb_local_mysql_data:/var/lib/mysql
+      - ../sql/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ../sql/02_users_readonly.sql:/docker-entrypoint-initdb.d/02_users_readonly.sql:ro
+      - ../sql/03_seed_data.sql:/docker-entrypoint-initdb.d/03_seed_data.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:8.4.8-alpine
+    container_name: cb-local-redis
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-16379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  java-core:
+    build:
+      context: ..
+      dockerfile: services/java-core/Dockerfile
+    container_name: cb-local-java-core
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      JAVA_CORE_PORT: "18095"
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-crossborder_copilot}
+      MYSQL_APP_USER: ${MYSQL_APP_USER:-cb_app}
+      MYSQL_APP_PASSWORD: ${MYSQL_APP_PASSWORD:-cb_app_local_pass}
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_KEY_PREFIX: ${REDIS_KEY_PREFIX:-cb:}
+      SANDBOX_SEED_SQL_PATH: /app/sql/03_seed_data.sql
+    ports:
+      - "127.0.0.1:${JAVA_CORE_PORT:-18095}:18095"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:18095/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 25s
+
+  ai-engine:
+    build:
+      context: ../services/ai-engine
+      dockerfile: Dockerfile
+    container_name: cb-local-ai-engine
+    restart: unless-stopped
+    mem_limit: 512m
+    env_file:
+      - ../services/ai-engine/.env
+    environment:
+      AI_ENGINE_HOST: "0.0.0.0"
+      AI_ENGINE_PORT: "18096"
+      JAVA_CORE_BASE_URL: http://java-core:18095
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-crossborder_copilot}
+      MYSQL_READONLY_USER: ${MYSQL_READONLY_USER:-cb_readonly}
+      MYSQL_READONLY_PASSWORD: ${MYSQL_READONLY_PASSWORD:-cb_ro_local_pass}
+      MYSQL_APP_USER: ${MYSQL_APP_USER:-cb_app}
+      MYSQL_APP_PASSWORD: ${MYSQL_APP_PASSWORD:-cb_app_local_pass}
+      REDIS_URL: redis://redis:6379/0
+      POLICY_KNOWLEDGE_DIR: /app/knowledge/policies
+      EVAL_REPORT_PATH: /app/eval/latest_report.json
+    ports:
+      - "127.0.0.1:${AI_ENGINE_PORT:-18096}:18096"
+    volumes:
+      - ../knowledge:/app/knowledge:ro
+      - ../eval:/app/eval:ro
+    depends_on:
+      java-core:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:18096/health', timeout=3)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  web:
+    build:
+      context: ../web
+      dockerfile: Dockerfile
+    container_name: cb-local-web
+    restart: unless-stopped
+    mem_limit: 64m
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+    depends_on:
+      ai-engine:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  cb_local_mysql_data:

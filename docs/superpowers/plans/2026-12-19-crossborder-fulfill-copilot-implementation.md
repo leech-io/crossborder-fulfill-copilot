@@ -120,14 +120,14 @@
 
 ---
 
-### Task 5B：腾讯云 2C4G 部署包、README 收尾与上线准备（⏸️ 暂缓）
-- **独立分支**：`feat/cloud-deploy`
+### Task 5B：本地 Docker Desktop 全栈一键编排（可选 Cloudflare Tunnel 临时外链）
+- **独立分支**：`feat/local-docker-deploy`
 - **Files**：
-  - `deploy/compose.cloud.yaml`（复用 `cost-cloud_default`，3 个带 `mem_limit` 容器：`copilot-java-core` 512m、`copilot-ai-engine` 512m、`copilot-web` 64m）
-  - `deploy/Caddyfile.snippet`（含 `flush_interval -1` SSE 透传与安全响应头）
-  - `README.md`（回填真实 40 条 Eval 指标、架构图与部署说明）
-  - `docs/implementation-log.md`
+  - `deploy/compose.fullstack.yaml`（编排全部 5 个容器：MySQL 8.4、Redis 8.4、`java-core` 512m、`ai-engine` 512m、`web` 64m，含健康检查与只读挂载 `knowledge/`、`eval/`）
+  - `services/java-core/Dockerfile`（修正相对路径 `COPY`，统一基于仓库根目录构建）
+  - `web/nginx.conf`（新增 `/api/` 反代至 `ai-engine:18096`，关闭缓冲支持 SSE 流式输出）
+  - `Makefile`（新增 `build-java-jar` / `up-all` / `down-all` / `logs-all`）
 - **Steps**：
-  - [ ] 编写并校验 `deploy/compose.cloud.yaml` 与 `deploy/Caddyfile.snippet`。
-  - [ ] 完成一次全面代码与安全审查（检查密钥零泄露、容器内存限制、只读权限、异常兜底）和一次最终全套回归（`mvn test` + `uv run pytest` + `npm run build`）。
-  - [ ] 汇报完整验证结果；**待你明确授权后**，再执行 Git 推送与腾讯云 2C4G 部署上线。
+  - [x] 修复 `services/java-core/Dockerfile` 构建上下文路径并补齐 `web/nginx.conf` SSE 反向代理。
+  - [x] 编写 `deploy/compose.fullstack.yaml` 与 `Makefile` 一键启停命令。
+  - [x] 本机 Docker Desktop 实测 5 容器构建启动、健康检查通过，并通过 `http://127.0.0.1:8080` 验证前后端与 SSE 连通。

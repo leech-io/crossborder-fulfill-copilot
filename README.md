@@ -14,7 +14,7 @@
 | **Task 3** | Python AI 编排引擎 (`:18096`) | Python 3.12 + `uv` + FastAPI SSE + **LangGraph `StateGraph`** + **真实 Redis Checkpointer** + **Hybrid RAG（BM25 + 向量 + RRF/Rerank）** + **FastMCP（8 工具读写分权）** + **`sqlglot` AST 只读护栏** + DeepSeek 主备降级与每日预算熔断 + **DDD 四层** | ✅ 已完成（31/31 单测 + 真进程重启恢复 + DeepSeek 实测连通） |
 | **Task 4** | React ERP 指挥台前端 (`:5173`) | React 19 + Vite 6 + TypeScript + Tailwind CSS v4 + 零依赖 XSS 安全 Markdown 渲染（严格对齐 Figma 3 个真 Tab 原型） | ✅ 已完成并全栈联调 |
 | **Task 5A** | 40 条自动化评测集（Eval） | 15 条 RAG + 15 条 SQL + 10 条安全对抗用例，真实调用检索器/AST/MySQL `cb_readonly`/DeepSeek 探针 | ✅ 已完成（`36/40` · 安全 `100.0%` · SQL `93.3%` · RAG@3 `80.0%`） |
-| **Task 5B** | 腾讯云 2C4G 云端部署包 | 复用 `cost-cloud_default` / Caddy 2 部署包（`compose.cloud.yaml` + `Caddyfile.snippet`） | ⏸️ 暂缓（本地演示优先，按需再启动） |
+| **Task 5B** | 本地 Docker Desktop 全栈编排 | 5 容器一键编排（MySQL 8.4 + Redis 8.4 + Java Core + AI Engine + Web Nginx SSE 反代） | ✅ 已完成并本地验证 |
 
 ---
 
@@ -117,7 +117,19 @@ services/
 
 ## 四、本地快速启动与验证
 
-### 1. 启动本地 MySQL 8.4 + Redis 8.4 并初始化库表
+### 0. 一键 Docker Desktop 全栈启动（推荐演示方式）
+
+确保已创建 `services/ai-engine/.env`（填入 `PRIMARY_LLM_API_KEY`）且本机已启动 Docker Desktop：
+
+```bash
+make up-all
+# 访问指挥台：http://127.0.0.1:8080
+# 停止全部容器：make down-all
+```
+
+> 如需临时发公网链接给朋友体验，可执行：`cloudflared tunnel --url http://127.0.0.1:8080`。
+
+### 1. 启动本地 MySQL 8.4 + Redis 8.4 并初始化库表（分端开发调试）
 
 ```bash
 cp .env.example .env
